@@ -1,0 +1,8 @@
+*{box-sizing:border-box;margin:0}
+:root{--blue:#1d3fbf;--deep:#17329b;--line:#a9bcff;--ink:#fff;--mark:#ffd84d;--mono:"JetBrains Mono","DejaVu Sans Mono","Noto Sans Mono",monospace}
+body{width:1280px;background:var(--blue);color:var(--ink);font-family:Inter,sans-serif;overflow:hidden;
+background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:32px 32px}
+.sheet{position:absolute;inset:24px;border:2px solid var(--line)}
+h1{font-family:"Inter Display",Inter,sans-serif;font-weight:800;letter-spacing:-.025em;line-height:1.02}
+h2{font-family:"Inter Display",Inter,sans-serif;font-weight:750;font-size:42px;letter-spacing:-.02em;line-height:1.1}
+code{font-family:var(--mono)}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "claude-opus-5-5",
+  "effortLevel": "high",
+  "permissions": {
+    "allow": [
+      "Bash(bin/orchestrator.sh new *)",
+      "Bash(bin/orchestrator.sh check *)",
+      "Edit(/drafts/**)"
+    ],
+    "ask": [
+      "Bash(bin/orchestrator.sh install *)"
+    ]
+  }
+}

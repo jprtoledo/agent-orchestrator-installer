@@ -1,0 +1,11 @@
+/repos/*
+/worktrees/*
+/tasks/*
+/reports/*
+/.playwright-mcp/
+/.claude/settings.local.json
+!/repos/.gitkeep
+!/worktrees/.gitkeep
+!/tasks/.gitkeep
+!/reports/.gitkeep
+/.orchestrator-backup/

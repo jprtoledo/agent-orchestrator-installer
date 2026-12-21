@@ -1,0 +1,3 @@
+/drafts/*
+!/drafts/.gitkeep
+/.claude/settings.local.json
