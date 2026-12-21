@@ -49,7 +49,7 @@ analisar, a equipe pode incluir também.
 ## O caminho de um pedido
 
 ```mermaid
-flowchart LR
+flowchart TD
     P(["Seu pedido"]) --> L["lead<br/>define o tipo"]
     L -->|"não sei a causa"| I["investigator"]
     I --> L
