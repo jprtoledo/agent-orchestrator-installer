@@ -49,7 +49,7 @@ analisar, a equipe pode incluir também.
 ## O caminho de um pedido
 
 ```mermaid
-flowchart LR
+flowchart TD
     P(["Seu pedido"]) --> L["lead<br/>define o tipo"]
     L -->|"não sei a causa"| I["investigator"]
     I --> L
@@ -110,3 +110,7 @@ Mais rigor usa mais agentes por pedido, portanto mais tempo e mais do seu plano.
 
 Em `template/`, `claude/`, `CLAUDE.tpl.md` e `gitignore` têm nome neutro para não valerem aqui. Na instalação, viram
 `.claude/`, `CLAUDE.md` e `.gitignore`.
+
+## Licença
+
+[MIT](LICENSE). Use, modifique e compartilhe à vontade, mantendo o aviso de licença.
