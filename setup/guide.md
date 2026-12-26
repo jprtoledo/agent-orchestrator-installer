@@ -3,16 +3,16 @@
 Guia, não formulário: pule o que já foi respondido ou não se aplica, e aprofunde o que for importante para o usuário.
 **(E)** marca o essencial do caminho rápido.
 
-## 1. Pessoa e projeto (E)
+## 1. Pessoa e empresa (E)
 
-- O que é o projeto, para quem, em que fase está (ideia, em construção, em produção com clientes)?
-- Qual o papel do usuário? Trabalha sozinho ou em equipe? Quem mais revisa, aprova ou é afetado?
-- Quanto ele quer acompanhar: detalhes técnicos ou só decisões e resultados? Idioma e tom.
-- Já existe `CLAUDE.md`, `AGENTS.md`, guia de contribuição ou documentação de processo para aproveitar?
+- O que a empresa faz, para quem, e em que fase está (ideia, em construção, com clientes)?
+- Qual o papel do usuário? Trabalha sozinho ou em equipe? Quem mais decide, aprova ou é afetado?
+- Quanto ele quer acompanhar: detalhes ou só decisões e resultados? Idioma e tom.
+- Já existe `CLAUDE.md`, `AGENTS.md`, guia de marca ou documentação de processo para aproveitar?
 
 ## 1b. Onde instalar (E)
 
-- Em qual pasta? Sugira uma nova, só do orquestrador, ao lado do código: os repositórios são clonados dentro dela, em
+- Em qual pasta? Sugira uma nova, só da empresa, ao lado do código: os repositórios são clonados dentro dela, em
   `repos/`. Não recomende instalar dentro de um repositório de código, porque a configuração se mistura com ele.
 - A pasta já existe? Olhe o que há nela e combine o que manter.
 - Versionar a configuração com Git?
@@ -22,31 +22,86 @@ Guia, não formulário: pule o que já foi respondido ou não se aplica, e aprof
   - **repositório que já existe:** qual?
 - Commit inicial: o usuário faz ou o instalador? Mudanças futuras na configuração vão direto ou por PR?
 
-## 2. Fluxos de trabalho (E)
+## 2. Organograma (E)
+
+O usuário conversa só com o **CEO**, que decide o dia a dia e convoca quem precisa. Os demais são contratados conforme a
+necessidade. Pergunte:
+
+- Quais são os **produtos**? Cada um tem usuários, código e prioridades próprios? Duas partes do mesmo produto não são
+  dois produtos.
+- Para cada produto: que tipo de trabalho existe (tela, API, dados) e quem faz o quê? Se um repositório reúne tudo, em que
+  pastas fica cada parte?
+- Fora do código, o que a empresa precisa: finanças, contratos, divulgação, design? O que ele faz hoje sozinho, a
+  contragosto ou não faz?
+
+Proponha o **menor quadro que atende** e mostre como árvore, com uma linha do que cada um faz. Ponto de partida:
+
+| Situação | Quadro |
+|---|---|
+| um produto, uma pessoa | `ceo`, engenharia, `reviewer` |
+| um produto com escopo em disputa | mais um `pm` |
+| dois ou mais produtos | um `pm` e uma engenharia por produto |
+| dois ou mais PMs disputando prioridade | mais um `po` |
+| bugs difíceis ou produto em produção | mais `investigator` e `tester` |
+| cobra, paga imposto ou tem orçamento | mais um `contador` |
+| assina contrato, trata dado pessoal, publica termos | mais um `advogado` |
+| precisa ser encontrado e entendido | mais um `marketing` |
+| cria telas novas com frequência | mais um `designer` |
+
+- Papel novo só se tiver ferramentas, permissões ou conhecimento próprios. Senão, uma skill ou uma nota basta. Contratar
+  depois é fácil: basta voltar ao instalador.
+- Só gasta quem é chamado, mas cada participante de uma reunião consome o plano separadamente. Diga isso.
+- Deixe claro: a hierarquia diz **a quem cada um recorre**. Quem convoca é sempre o CEO.
+- Nomes: `<papel>-<produto>` (`front-loja`), ou o que o usuário preferir. Mostre o quadro final e peça confirmação.
+
+## 3. Produtos e repositórios (E)
+
+Para cada produto:
+
+- O que faz, para quem, e o que o diferencia dos outros?
+- Quais repositórios, onde ficam, qual a conta do GitHub? O que cada um faz e qual depende de qual?
+- Descubra nos arquivos: linguagem, comandos de lint, teste e build, CI, branch padrão. Repositórios de linguagens
+  diferentes têm agentes com notas próprias.
+- Há áreas frágeis ou proibidas de mexer? Código de terceiros ou gerado?
+- Que regras valem só neste produto?
+
+Sem código: confirme e siga; `apply.md` diz o que remover.
+
+## 4. Áreas da empresa (E, só as contratadas)
+
+- **Finanças:** país, tipo de empresa e regime de imposto, moeda, dia de fechamento, onde estão os dados, quem é o contador
+  de verdade. Banco ou planilha: só leitura. Pagamento nunca é do agente.
+- **Jurídico:** país, com quem a empresa contrata, que dados pessoais trata, quais documentos já existem, quem é o advogado
+  de verdade.
+- **Marketing:** público, canais, tom, o que nunca dizer, guia de marca. Publicar é do usuário ou pede ok a cada envio?
+- **Design:** sistema de design existente, referências, restrições de marca, nível de acessibilidade.
+
+Para contador e advogado, diga com clareza: eles **preparam**; cálculo oficial, declaração, contrato e parecer precisam de
+um profissional habilitado.
+
+- Que informação é **reservada**, e quem pode ver? Padrão: finanças e jurídico só para o dono da área e o CEO. Explique o
+  limite: pelas ferramentas de arquivo o acesso é barrado; pelo terminal, o bloqueio é por padrão de texto e pode ser
+  contornado. Se o vazamento for grave, recomende uma instalação separada só para aquela área.
+- A pasta reservada entra no Git? Padrão: **não**. Combine então onde fica a cópia de segurança.
+
+## 5. Fluxos de trabalho (E)
 
 - Como é uma semana típica? O que ele faz repetidamente, inclusive fora do código: atendimento, relatórios, publicação,
   reuniões, revisão, financeiro?
 - Para cada fluxo que valha automatizar: o que dispara, passos, ferramentas, resultado esperado, quem recebe, o que
   costuma dar errado.
 - O que ele mais quer parar de fazer? O que não quer delegar de jeito nenhum?
-- Algum deveria rodar sozinho, por horário?
+- Algum deveria rodar sozinho, por horário? Tarefa agendada roda com **um agente só**, sem reunião. Qual?
 
-## 3. Repositórios (E)
+## 6. Ferramentas e MCPs (E)
 
-- Quais são, onde ficam, qual a conta do GitHub? O que cada um faz e qual depende de qual?
-- Descubra nos arquivos: linguagem, comandos de lint, teste e build, CI, branch padrão.
-- Há áreas frágeis ou proibidas de mexer? Código de terceiros ou gerado?
-- Sem código no projeto: confirme e siga; `apply.md` diz o que remover.
-
-## 4. Ferramentas e MCPs (E)
-
-- Liste os MCPs já configurados (`claude mcp list`) e mostre. Quais ele usa neste projeto? Falta algum?
-- Para cada um: para quê, quais agentes podem usar, só leitura ou também escrita, e quais ações pedem ok (enviar
-  mensagem, apagar, publicar, gastar dinheiro).
+- Liste os MCPs já configurados (`claude mcp list`) e mostre. Quais a empresa usa? Falta algum?
+- Nenhum agente recebe MCP sem você liberar. Para cada um: para quê, **quais agentes**, o servidor inteiro ou só algumas
+  ferramentas, e quais ações pedem ok (enviar mensagem, apagar, publicar, gastar dinheiro).
 - Onde ficam cards e documentação? Estados e labels reais. Ou nenhum: `tasks/` basta.
 - CLIs e serviços fora de MCP (nuvem, banco, hospedagem). Existe acesso somente leitura?
 
-## 5. Regras invioláveis (E)
+## 7. Regras invioláveis (E)
 
 - O que **nunca** pode acontecer? Que erro já causou problema ou causaria um grave?
 - Instruções a seguir à risca: segurança, dados pessoais, contrato, marca, legislação, arquitetura.
@@ -57,7 +112,7 @@ Guia, não formulário: pule o que já foi respondido ou não se aplica, e aprof
   - **instrução:** orienta, mas nada impede.
   Se ele exigir garantia e só houver instrução, diga isso com clareza.
 
-## 6. Rigor (E)
+## 8. Rigor (E)
 
 Apresente os três níveis, recomende um pela fase do projeto e deixe ajustar item a item:
 
@@ -73,14 +128,17 @@ Apresente os três níveis, recomende um pela fase do projeto e deixe ajustar it
 
 Mais rigor significa mais agentes por task, portanto mais tempo e mais uso do plano.
 
-## 7. Aprovações e autonomia (E)
+## 9. Aprovações e autonomia (E)
 
 - Para PR, merge e deploy: sozinho (`auto`), pede ok (`ask`) ou proibido para os agentes (`deny`)?
-- Outras ações que pedem ok: criar ou alterar card, instalar dependência, mudar banco, mensagem para fora, gasto.
+- Outras ações que pedem ok: criar ou alterar card, instalar dependência, mudar banco, mensagem para fora, gasto,
+  publicação.
+- Quanto quer ser interrompido por permissões do Claude Code? Padrão: escrever nas pastas da empresa e usar o Git das
+  worktrees não pergunta, porque o guard já limita quem escreve onde. Quem prefere aprovar cada passo tira essa lista.
 - Quando ele demorar a responder: esperar, seguir com o que não depende dele ou assumir o padrão?
 - O que fazer em emergência? O que pode ser pulado?
 
-## 8. Tipos de trabalho e branches
+## 10. Tipos de trabalho e branches
 
 - Mostre o padrão: `hotfix`, `fix`, `change`, `feature`. Quer manter, renomear, juntar ou criar outros
   (`docs`, `chore`, `experiment`)? A equipe já usa uma convenção?
@@ -88,27 +146,20 @@ Mais rigor significa mais agentes por task, portanto mais tempo e mais uso do pl
 - Formato: `<prefixo>/<slug>`. A chave do card pode ir no slug (`feature/ABC-12-export`).
 - Padrão de commit, título de PR, método de merge, branches protegidas.
 
-## 9. Equipe de agentes
+## 11. Produção e ambiente local
 
-- Apresente `lead`, `dev`, `reviewer`, `tester` e `investigator`. Algum não faz sentido?
-- Os fluxos da etapa 2 pedem um papel novo (escritor, designer, analista, suporte)? Crie só se tiver ferramentas,
-  permissões ou conhecimento próprios; senão, uma skill basta.
-- Custo e qualidade: manter os modelos recomendados ou economizar em algum papel?
-
-## 10. Produção e ambiente local
-
-- Ambientes. Como cada peça vai ao ar, como conferir, como voltar atrás.
+- Por produto: ambientes, como cada peça vai ao ar, como conferir, como voltar atrás.
 - Horários proibidos para deploy?
 - Como subir, testar de ponta a ponta e derrubar o ambiente local?
 
-## 11. Qualidade e memória
+## 12. Qualidade e memória
 
 - O que significa "pronto" para ele? O que o faria devolver um trabalho?
 - Um exemplo de entrega boa e um de ruim, se tiver.
 - O que os agentes devem lembrar entre conversas, e o que nunca devem guardar?
 - Como quer saber do andamento: por etapa, só no fim ou só quando precisar decidir?
 
-## 12. Acesso e rotina
+## 13. Acesso e rotina
 
 - Quer usar pelo celular ou pelo claude.ai (`ops/service.sh remote-control`)?
 - Confirme horários dos fluxos agendados e onde ler o resultado (`reports/`).

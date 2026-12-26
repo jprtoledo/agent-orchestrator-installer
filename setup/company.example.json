@@ -1,0 +1,29 @@
+{
+  "products": {
+    "loja": { "repos": ["loja-web", "loja-api", "loja-dados"] },
+    "app": { "repos": ["app-mobile", "app-servidor", "app-dados"] }
+  },
+  "private": ["company/finance", "company/legal"],
+  "agents": [
+    { "name": "ceo", "role": "ceo", "mcp": ["linear"] },
+    { "name": "contador", "role": "contador", "areas": ["company/finance"], "mcp": ["banco__get_balance", "banco__search_transactions"], "notes": ["Simples Nacional", "Fechamento todo dia 5"] },
+    { "name": "advogado", "role": "advogado", "areas": ["company/legal"], "notes": "Brasil; vende para consumidor final" },
+    { "name": "marketing", "role": "marketing", "areas": ["company/marketing"] },
+    { "name": "designer", "role": "designer", "areas": ["company/design"] },
+    { "name": "po", "role": "po" },
+
+    { "name": "pm-loja", "role": "pm", "product": "loja", "reportsTo": "po" },
+    { "name": "front-loja", "role": "frontend", "product": "loja", "reportsTo": "pm-loja", "repos": ["loja-web"], "notes": ["React e TypeScript", "Testes com vitest"] },
+    { "name": "back-loja", "role": "backend", "product": "loja", "reportsTo": "pm-loja", "repos": ["loja-api"], "notes": "Go" },
+    { "name": "data-loja", "role": "data", "product": "loja", "reportsTo": "pm-loja", "repos": ["loja-dados"], "notes": "dbt" },
+
+    { "name": "pm-app", "role": "pm", "product": "app", "reportsTo": "po" },
+    { "name": "front-app", "role": "frontend", "product": "app", "reportsTo": "pm-app", "repos": ["app-mobile"], "notes": "Flutter" },
+    { "name": "back-app", "role": "backend", "product": "app", "reportsTo": "pm-app", "repos": ["app-servidor"], "notes": "Python e FastAPI" },
+    { "name": "data-app", "role": "data", "product": "app", "reportsTo": "pm-app", "repos": ["app-dados"], "notes": "Airflow" },
+
+    { "name": "reviewer", "role": "reviewer" },
+    { "name": "tester", "role": "tester" },
+    { "name": "investigator", "role": "investigator" }
+  ]
+}

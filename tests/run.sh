@@ -5,7 +5,7 @@ set -uo pipefail
 src="$(cd "$(dirname "$0")/.." && pwd -P)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 home="$work/installer"; mkdir -p "$home/drafts"
-cp -r "$src/bin" "$src/template" "$home/"
+cp -r "$src/bin" "$src/template" "$src/setup" "$home/"
 pass=0; fails=0
 ok() { pass=$((pass + 1)); }
 no() { fails=$((fails + 1)); echo "✗ $*"; }
@@ -15,7 +15,6 @@ orch="$home/bin/orchestrator.sh"
 "$orch" new acme >/dev/null || no "new"
 draft="$home/drafts/acme"
 cp "$src/tests/fixtures/company.json" "$draft/claude/company.json"
-cp "$src/tests/fixtures/roles/"*.md "$draft/setup/roles/"
 "$orch" check acme >/dev/null 2>&1 && no "check aceitou lacunas" || ok
 for p in loja app; do [ -f "$draft/products/$p/PRODUCT.md" ] && ok || no "PRODUCT.md de $p não foi criado"; done
 # Fill the interview placeholders, but not the ones that belong to the generator.
@@ -48,6 +47,33 @@ has company/contador.md '`company/finance`'
 "$orch" load copia "$root" >/dev/null 2>&1 && ok || no "load"
 if out="$("$orch" install copia "$root" 2>&1)"; then ok; else no "reinstalar sem mudança: $out"; fi
 
+# Hire and dismiss: the new agent appears, the old one goes to the backup, and edited product documents survive.
+echo "regra nova" >>"$root/products/loja/PRODUCT.md"
+"$orch" load mudanca "$root" >/dev/null 2>&1 && ok || no "load para contratar"
+c="$home/drafts/mudanca/claude/company.json"
+jq '.agents |= map(select(.name != "tester")) | .agents += [{name:"designer",role:"designer",areas:["company/design"]}]' "$c" >"$work/c.json" && cp "$work/c.json" "$c"
+"$orch" install mudanca "$root" >/dev/null 2>&1 && no "instalou por cima sem --overwrite" || ok
+"$orch" install mudanca "$root" --overwrite >/dev/null 2>&1 && ok || no "contratar e demitir"
+[ -f "$root/.claude/agents/company/designer.md" ] && ok || no "designer não foi criado"
+[ ! -e "$root/.claude/agents/company/tester.md" ] && ls "$root"/.orchestrator-backup/*/.claude/agents/company/tester.md >/dev/null 2>&1 && ok || no "tester não foi para o backup"
+grep -q "regra nova" "$root/products/loja/PRODUCT.md" && ok || no "PRODUCT.md editado foi perdido"
+"$orch" install copia "$root" --overwrite >/dev/null 2>&1 && ok || no "voltar ao quadro anterior"
+
+# A company without code: no products, no engineering.
+d="$work/semcodigo"; mkdir -p "$d/.claude" "$d/setup"; cp -r "$draft/setup/roles" "$d/setup/"
+echo '{"agents":[{"name":"ceo","role":"ceo"},{"name":"contador","role":"contador","areas":["company/finance"]}]}' >"$d/.claude/company.json"
+if out="$("$home/bin/generate.sh" "$d" 2>&1)"; then ok; else no "sem código: $out"; fi
+
+# The example shown to the interviewer is valid and uses every role of the catalog.
+d="$work/example"; mkdir -p "$d/.claude" "$d/setup"; cp -r "$src/template/setup/roles" "$d/setup/"
+cp "$src/setup/company.example.json" "$d/.claude/company.json"
+if out="$("$home/bin/generate.sh" "$d" 2>&1)"; then ok; else no "exemplo: $out"; fi
+for r in "$src"/template/setup/roles/*.md; do
+  r="$(basename "$r" .md)"
+  jq -e --arg r "$r" 'any(.agents[]; .role == $r)' "$d/.claude/company.json" >/dev/null && ok || no "o exemplo não usa o papel $r"
+done
+grep -rq '{{\(NAME\|PRODUCT\|REPORTS_TO\|REPOS\|AREAS\|NOTES\|>\)' "$d/.claude/agents" && no "lacuna do gerador sobrou" || ok
+
 # ------------------------------------------------------- invalid companies
 invalid() { # invalid <expected message> <jq filter>
   local d="$work/bad"; rm -rf "$d"; mkdir -p "$d/.claude" "$d/setup"
@@ -72,6 +98,7 @@ invalid "área inválida" '.agents[2].areas = ["../fora"]'
 invalid "área inválida" '.agents[2].areas = [".claude"]'
 invalid "área reservada sem dono" '.private += ["company/rh"]'
 invalid "capacidade desconhecida" '.agents[5].can = ["tudo"]'
+invalid "precisa de areas" 'del(.agents[1].areas) | .private = ["company/legal"] | del(.agents[2].reads)'
 invalid "precisa de product" 'del(.agents[4].product)'
 invalid "produto x não existe" '.agents[5].product = "x"'
 
@@ -140,6 +167,8 @@ wr deny reviewer "$root/tasks/fix-a/review.md"
 wr deny reviewer /tmp/x
 wr allow contador "$root/company/finance/2026.md"
 wr deny contador "$root/company/legal/contrato.md"
+wr allow advogado "$root/company/legal/contrato.md"
+wr deny advogado "$root/company/finance/2026.md"
 wr deny front-loja "$root/company/finance/2026.md"
 wr allow pm-loja "$root/tasks/fix-a/dossie-loja-web.md"
 wr allow pm-loja "$root/products/loja/PRODUCT.md"

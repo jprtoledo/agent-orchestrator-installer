@@ -111,6 +111,7 @@ while IFS= read -r a; do
 
   text="$(include "$(body "$roles/$role.md")")"
   [ -n "$product" ] || [[ "$text" != *'{{PRODUCT}}'* ]] || die "$name: o papel $role precisa de product"
+  [ "$areas" != nenhum ] || [[ "$text" != *'{{AREAS}}'* ]] || die "$name: o papel $role precisa de areas"
   text="${text//'{{NAME}}'/"$name"}"; text="${text//'{{PRODUCT}}'/"$product"}"
   text="${text//'{{REPORTS_TO}}'/"$boss"}"; text="${text//'{{REPOS}}'/"$repos"}"
   text="${text//'{{AREAS}}'/"$areas"}"; text="${text//'{{NOTES}}'/"$notes"}"

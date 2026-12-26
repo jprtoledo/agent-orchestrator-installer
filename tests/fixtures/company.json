@@ -7,7 +7,7 @@
   "agents": [
     { "name": "ceo", "role": "ceo", "mcp": ["linear"] },
     { "name": "contador", "role": "contador", "areas": ["company/finance"], "mcp": ["banco__get_balance"] },
-    { "name": "advogado", "role": "contador", "areas": ["company/legal"], "reads": ["company/finance"] },
+    { "name": "advogado", "role": "advogado", "areas": ["company/legal"], "reads": ["company/finance"] },
     { "name": "po", "role": "po" },
     { "name": "pm-loja", "role": "pm", "product": "loja", "reportsTo": "po" },
     { "name": "front-loja", "role": "frontend", "product": "loja", "reportsTo": "pm-loja", "repos": ["loja-web"], "notes": ["React & TypeScript", "Testes com vitest"] },

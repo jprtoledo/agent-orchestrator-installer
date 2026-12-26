@@ -8,7 +8,32 @@
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
   "permissions": {
-    "deny": ["Bash(terraform apply *)", "Bash(terraform destroy *)", "Edit(/repos/**)"]
+    "allow": [
+      "Edit(/meetings/**)",
+      "Edit(/tasks/**)",
+      "Edit(/worktrees/**)",
+      "Edit(/products/**)",
+      "Edit(/company/**)",
+      "Edit(/reports/**)",
+      "Bash(git -C * status*)",
+      "Bash(git -C * diff*)",
+      "Bash(git -C * log*)",
+      "Bash(git -C * show*)",
+      "Bash(git -C * branch --show-current)",
+      "Bash(git -C * fetch*)",
+      "Bash(git -C * add *)",
+      "Bash(git -C * commit *)",
+      "Bash(git -C * push -u origin HEAD)",
+      "Bash(.claude/skills/workspace/scripts/workspace.sh add *)",
+      "Bash(.claude/skills/workspace/scripts/workspace.sh status*)",
+      "Bash(.claude/skills/workspace/scripts/workspace.sh list)",
+      "Bash(ops/check.sh)"
+    ],
+    "deny": [
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Edit(/repos/**)"
+    ]
   },
   "hooks": {
     "PreToolUse": [
@@ -25,7 +50,15 @@
       }
     ],
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh", "timeout": 20 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh",
+            "timeout": 20
+          }
+        ]
+      }
     ]
   }
 }

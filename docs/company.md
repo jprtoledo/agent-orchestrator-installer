@@ -2,7 +2,7 @@
 
 `.claude/company.json` (no rascunho, `claude/company.json`) diz quem existe e o que cada um pode fazer. O
 `bin/generate.sh` cria os agentes a partir dele e dos moldes em `setup/roles/`; o guard lê o mesmo arquivo a cada ação.
-Exemplo completo: [`tests/fixtures/company.json`](../tests/fixtures/company.json).
+Exemplo completo: [`setup/company.example.json`](../setup/company.example.json).
 
 ```json
 {

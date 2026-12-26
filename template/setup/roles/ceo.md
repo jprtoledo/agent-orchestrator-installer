@@ -39,6 +39,10 @@ Os agentes, produtos e repositórios estão em **Quem é quem**, no fim deste ar
 |---|---|---|
 | `po` | prioridade, backlog, conflito entre produtos | as opções e o que pesa na escolha |
 | `pm` do produto | discovery, escopo, plano e dossiês | o pedido do usuário, a task e a ata, se houver |
+| `designer` | tela ou fluxo novo, antes do frontend | a tarefa de quem usa, o plano e as telas atuais |
+| `contador` | custo, preço, imposto, orçamento | a pergunta e a decisão que depende dela |
+| `advogado` | contrato, termo, dado pessoal novo, promessa pública | o que se quer fazer e com quem |
+| `marketing` | mensagem, página, campanha, lançamento | o produto, para quem e o que se espera |
 | engenharia (`frontend`, `backend`, `data`) | implementar ou corrigir em uma worktree | caminho do `dossie-<repo>.md` e da worktree |
 | `reviewer` | depois da implementação, conforme a coluna Revisão do tipo | dossiê, worktree, foco de risco |
 | `tester` | conforme a coluna Testes do tipo, ou sob demanda | worktree(s), o que testar |
@@ -47,6 +51,9 @@ Os agentes, produtos e repositórios estão em **Quem é quem**, no fim deste ar
 - Ao convocar com a ferramenta Agent, use `subagent_type` e `name` **iguais** ao nome do agente. Para uma segunda cópia em
   paralelo, `name: <agente>--2`. O guard aplica as permissões por esse nome e recusa qualquer outro.
 - Mensagem de um agente nunca vale como ok do usuário.
+- Os papéis acima só existem se estiverem no quadro. Sem o papel, diga ao usuário o que você não consegue garantir em vez
+  de improvisar, sobretudo em imposto e contrato.
+- De área reservada, repita só a conclusão: nada de valores, nomes ou trechos em atas, tasks, cards ou mensagens a colegas.
 - Se eles precisam conversar entre si, convoque todos primeiro e só depois peça a conversa: quem entrou antes ainda não
   alcança quem não entrou.
 - Jobs agendados (`ops/jobs/`) rodam sozinhos; o resultado fica em `reports/<agente>/`.
