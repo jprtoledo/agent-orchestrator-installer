@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+# Tests for the generator, the guard and the install flow. Uses a copy of the project in a temporary folder.
+# No tested command is executed: the guard only reads it.
+set -uo pipefail
+src="$(cd "$(dirname "$0")/.." && pwd -P)"
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+home="$work/installer"; mkdir -p "$home/drafts"
+cp -r "$src/bin" "$src/template" "$home/"
+pass=0; fails=0
+ok() { pass=$((pass + 1)); }
+no() { fails=$((fails + 1)); echo "✗ $*"; }
+
+# ------------------------------------------------------------ install flow
+orch="$home/bin/orchestrator.sh"
+"$orch" new acme >/dev/null || no "new"
+draft="$home/drafts/acme"
+cp "$src/tests/fixtures/company.json" "$draft/claude/company.json"
+cp "$src/tests/fixtures/roles/"*.md "$draft/setup/roles/"
+# Fill the interview placeholders, but not the ones that belong to the generator.
+grep -rlE '\{\{' "$draft" --include='*.md' | xargs sed -i -E \
+  '/\{\{(> [a-z-]+|NAME|PRODUCT|REPORTS_TO|REPOS|AREAS|NOTES)\}\}/!s/\{\{[A-Z0-9_]+\}\}/x/g'
+if out="$("$orch" check acme 2>&1)"; then ok; else no "check: $out"; fi
+root="$work/acme"
+if out="$("$orch" install acme "$root" --git 2>&1)"; then ok; else no "install: $out"; exit 1; fi
+
+# ----------------------------------------------------------- generated agents
+has() { if grep -Fq -- "$2" "$root/.claude/agents/$1"; then ok; else no "$1 sem: $2"; fi; }
+hasnt() { if grep -Fq -- "$2" "$root/.claude/agents/$1"; then no "$1 não devia ter: $2"; else ok; fi; }
+has loja/front-loja.md "name: front-loja"
+has loja/front-loja.md "- React & TypeScript"
+has loja/front-loja.md "disallowedTools: Agent"
+has loja/front-loja.md "## Limites"
+has app/front-app.md "Flutter"
+hasnt app/front-app.md "React"
+hasnt loja/front-loja.md "can: ["
+hasnt loja/front-loja.md "{{"
+has company/ceo.md '| `back-app` | backend | app |'
+hasnt company/ceo.md "disallowedTools"
+has company/contador.md '`company/finance`'
+[ "$(find "$root/.claude/agents" -name '*.md' | wc -l)" = 10 ] && ok || no "número de agentes gerados"
+
+# Loading an installation and installing it again changes nothing.
+"$orch" load copia "$root" >/dev/null 2>&1 && ok || no "load"
+if out="$("$orch" install copia "$root" 2>&1)"; then ok; else no "reinstalar sem mudança: $out"; fi
+
+# ------------------------------------------------------- invalid companies
+invalid() { # invalid <expected message> <jq filter>
+  local d="$work/bad"; rm -rf "$d"; mkdir -p "$d/.claude" "$d/setup"
+  cp -r "$draft/setup/roles" "$d/setup/"
+  jq "$2" "$src/tests/fixtures/company.json" >"$d/.claude/company.json"
+  if out="$("$home/bin/generate.sh" "$d" 2>&1)"; then no "aceitou: $1"
+  elif grep -Fq -- "$1" <<<"$out"; then ok; else no "esperava '$1', veio: $out"; fi
+}
+invalid "nome repetido: contador" '.agents += [.agents[1]]'
+invalid "exatamente um agente" '.agents |= map(select(.role != "ceo"))'
+invalid "nome de agente inválido" '.agents[4].name = "front--2"'
+invalid "não existe em setup/roles" '.agents[4].role = "mago"'
+invalid "responde a ninguem" '.agents[4].reportsTo = "ninguem"'
+invalid "dá voltas" '.agents[3].reportsTo = "front-loja"'
+invalid "não é do produto loja" '.agents[4].repos = ["app-mono"]'
+invalid "não está em nenhum produto" '.agents[4].repos = ["outro"]'
+invalid "escrevem no mesmo lugar" '.agents[5].repos = ["loja-web"]'
+invalid "escrevem no mesmo lugar" '.agents[7].repos = ["app-mono"]'
+invalid "precisa da lista repos" 'del(.agents[4].repos)'
+invalid "têm a mesma área" '.agents[2].areas = ["company/finance/notas"]'
+invalid "área inválida" '.agents[2].areas = ["../fora"]'
+invalid "área inválida" '.agents[2].areas = [".claude"]'
+invalid "área reservada sem dono" '.private += ["company/rh"]'
+invalid "capacidade desconhecida" '.agents[4].can = ["tudo"]'
+invalid "produto x não existe" '.agents[4].product = "x"'
+
+# ------------------------------------------------------------------ guard
+guard="$root/.claude/hooks/guard.sh"
+# try <allow|deny|ask> <agent> <tool> <tool_input json> [agent_id] [cwd]
+try() {
+  local out code got
+  out="$(jq -n --arg a "$2" --arg t "$3" --argjson i "$4" --arg id "${5-}" --arg d "${6:-$root}" \
+    '{tool_name:$t,tool_input:$i,cwd:$d} + (if $a == "" then {} else {agent_type:$a} end) + (if $id == "" then {} else {agent_id:$id} end)' \
+    | CLAUDE_PROJECT_DIR="$root" "$guard" 2>"$work/err")"; code=$?
+  case "$code" in
+    0) got=allow; [ "$(jq -r '.hookSpecificOutput.permissionDecision // ""' <<<"${out:-null}")" = ask ] && got=ask ;;
+    2) got=deny ;;
+    *) got="erro $code" ;;
+  esac
+  if [ "$got" = "$1" ]; then ok; else no "guard: esperava $1, deu $got: $2 $3 $4 $(cat "$work/err")"; fi
+}
+sh() { try "$1" "$2" Bash "$(jq -n --arg c "$3" '{command:$c}')" "${4-id}" "${5-}"; }
+wr() { try "$1" "$2" Write "$(jq -n --arg p "$3" '{file_path:$p}')" "${4-id}"; }
+rd() { try "$1" "$2" Read "$(jq -n --arg p "$3" '{file_path:$p}')" id; }
+wt="$root/worktrees/fix-a"
+
+# Identity
+sh deny "" "git status" ""
+sh deny visitante "git status"
+sh deny ceo "git status" id            # a teammate named ceo
+sh allow ceo "git status" ""
+sh allow front-loja "git status" ""    # scheduled job: --agent, without agent_id
+sh allow front-loja--2 "git status"
+sh deny front-loja--x "git status"
+try deny visitante TodoWrite '{}' id
+
+# Spawning
+sp() { try "$1" "$2" Agent "$3" "${4-}"; }
+sp allow ceo '{"subagent_type":"front-loja","name":"front-loja"}'
+sp allow ceo '{"subagent_type":"front-loja","name":"front-loja--2"}'
+sp allow ceo '{"subagent_type":"front-loja"}'
+sp deny ceo '{"subagent_type":"back-loja","name":"contador"}'
+sp deny ceo '{"name":"visitante"}'
+sp deny ceo '{"subagent_type":"general-purpose"}'
+sp deny ceo '{"subagent_type":"ceo","name":"ceo"}'
+sp deny ceo '{"subagent_type":"front-loja","isolation":"worktree"}'
+sp deny front-loja '{"subagent_type":"back-loja"}' id
+
+# MCP
+try allow ceo mcp__linear__create_issue '{}'
+try deny ceo mcp__banco__get_balance '{}'
+try allow contador mcp__banco__get_balance '{}' id
+try deny contador mcp__banco__transfer '{}' id
+try deny front-loja mcp__linear__create_issue '{}' id
+
+# Writing files
+wr allow front-loja "$wt/loja-web/src/a.ts"
+wr allow front-loja--2 "$wt/loja-web/src/a.ts"
+wr deny front-loja "$wt/loja-api/a.go"
+wr deny front-loja "$wt/loja-web/../loja-api/a.go"
+wr deny front-loja "$wt/loja-web-outro/a.ts"
+wr allow front-app "$wt/app-mono/web/a.dart"
+wr deny front-app "$wt/app-mono/api/a.go"
+wr deny contador "$wt/loja-web/src/a.ts"
+wr deny ceo "$wt/loja-web/src/a.ts" ""
+wr allow tester "$wt/loja-web/src/a.test.ts"
+wr deny tester "$wt/loja-web/src/a.ts"
+wr deny reviewer "$root/tasks/fix-a/review.md"
+wr deny reviewer /tmp/x
+wr allow contador "$root/company/finance/2026.md"
+wr deny contador "$root/company/legal/contrato.md"
+wr deny front-loja "$root/company/finance/2026.md"
+wr allow pm-loja "$root/tasks/fix-a/dossie-loja-web.md"
+wr allow pm-loja "$root/products/loja/PRODUCT.md"
+wr deny pm-loja "$root/products/app/PRODUCT.md"
+wr allow ceo "$root/meetings/cupom.md" ""
+wr deny ceo "$root/repos/loja-web/a.ts" ""
+wr allow front-loja "$root/reports/front-loja/x.md"
+wr deny front-loja "$root/reports/contador/x.md"
+for f in .claude/hooks/guard.sh .claude/company.json .claude/project.conf CLAUDE.md ops/check.sh setup/answers.md; do
+  wr deny contador "$root/$f"; wr deny front-loja "$root/$f"; wr ask ceo "$root/$f" ""
+done
+wr allow ceo "$root/.claude/agent-memory/ceo/MEMORY.md" ""
+
+# Reserved areas
+rd deny front-loja "$root/company/finance/saldo.md"
+rd deny front-loja company/finance/saldo.md
+rd allow contador "$root/company/finance/saldo.md"
+rd deny contador "$root/company/legal/contrato.md"
+rd allow advogado "$root/company/finance/saldo.md"
+try allow ceo Read "{\"file_path\":\"$root/company/finance/saldo.md\"}"
+rd allow front-loja "$wt/loja-web/src/a.ts"
+try deny front-loja Grep '{"pattern":"saldo"}' id
+try deny front-loja Grep "{\"pattern\":\"saldo\",\"path\":\"$root/company\"}" id
+try allow front-loja Grep "{\"pattern\":\"saldo\",\"path\":\"$wt/loja-web\"}" id
+try deny front-loja Glob '{"pattern":"company/finance/**"}' id
+sh deny front-loja "cat company/finance/saldo.md"
+sh deny front-loja "grep -r saldo company/"
+sh allow contador "cat company/finance/saldo.md"
+
+# Company configuration through the terminal
+sh deny front-loja "echo x >> .claude/project.conf"
+sh deny front-loja "sed -i s/a/b/ .claude/company.json"
+sh deny front-loja "cd .claude && echo x > project.conf"
+sh deny front-loja "python3 -c \"open('.claude/company.json','w')\""
+sh deny contador "rm -rf $root/.claude/hooks"
+sh ask ceo "sed -i s/a/b/ .claude/company.json" ""
+sh allow front-loja "cat .claude/project.conf > /tmp/x"
+sh allow front-loja "ls ops 2>/dev/null"
+
+# Git and worktrees
+sh allow front-loja "git -C $wt/loja-web commit -m 'fix ops and setup'"
+sh allow front-loja "git -C worktrees/fix-a/loja-web push -u origin HEAD"
+sh allow front-app "git -C $wt/app-mono commit -m x"
+sh allow front-loja "git commit -m x" id "$wt/loja-web"
+sh deny front-loja "git commit -m x"
+sh deny front-loja "git -C $wt/loja-api commit -m x"
+sh deny front-loja "rm $wt/loja-api/a.go"
+sh deny front-loja "echo x > $wt/loja-api/a.go"
+sh allow front-loja "cat $wt/loja-api/a.go > /tmp/a.go"
+sh deny front-loja "git -C $wt/loja-web push origin main"
+sh deny front-loja "git -C $wt/loja-web push --force origin HEAD"
+sh deny contador "echo x > $wt/loja-web/a.ts"
+sh deny ceo "echo x > $wt/loja-web/a.ts" ""
+sh deny ceo "git push origin main" ""
+sh deny ceo "git worktree add x" ""
+sh allow ceo ".claude/skills/workspace/scripts/workspace.sh add fix a loja-web" ""
+sh deny front-loja ".claude/skills/workspace/scripts/workspace.sh add fix a loja-web"
+sh allow front-loja "git -C repos/loja-api log --oneline"
+sh deny front-loja "git -C repos/loja-api checkout x"
+sh deny back-loja "cd repos/loja-api && npm install"
+
+# PR, merge, deploy and cloud
+sh allow ceo "gh pr create -t x" ""
+sh ask ceo "gh pr merge 1" ""
+sh ask ceo "gh workflow run deploy.yml" ""
+sh ask ceo "gh pr merge 1 && gh pr create -t x" ""
+sh deny ceo "gh pr merge 1 && git push origin main" ""   # deny wins over ask
+sh deny front-loja "gh pr create -t x"
+sh deny contador "gh pr merge 1"
+sh deny back-loja "gh api repos/x/y/pulls -X POST"
+sh deny back-loja "aws s3 cp a s3://b"
+sh deny ceo "terraform apply" ""
+try deny back-loja Monitor '{"command":"gh pr merge 1"}' id
+
+# Read-only agents
+sh allow reviewer "git -C $wt/loja-web diff origin/main...HEAD"
+sh deny reviewer "git -C $wt/loja-web commit -m x"
+sh deny reviewer "echo x > $wt/loja-web/a"
+sh allow reviewer "npm test > /tmp/saida.txt"
+sh deny reviewer "aws s3 ls"
+
+# Broken environment: everything is denied
+broken() { # broken <label> <env and command...>
+  local label="$1"; shift
+  jq -n --arg d "$root" '{agent_type:"ceo",cwd:$d,tool_name:"Bash",tool_input:{command:"git status"}}' | "$@" >/dev/null 2>&1
+  [ $? = 2 ] && ok || no "não barrou com $label"
+}
+mkdir "$work/bin"; for b in bash cat realpath grep sed; do ln -s "$(command -v $b)" "$work/bin/$b"; done
+broken "jq ausente" env PATH="$work/bin" CLAUDE_PROJECT_DIR="$root" bash "$guard"
+printf 'lixo' | CLAUDE_PROJECT_DIR="$root" "$guard" >/dev/null 2>&1; [ $? = 2 ] && ok || no "não barrou entrada inválida"
+cp "$root/.claude/company.json" "$work/c.json"; echo '{' >"$root/.claude/company.json"
+broken "company.json inválido" env CLAUDE_PROJECT_DIR="$root" "$guard"
+rm "$root/.claude/company.json"; broken "company.json ausente" env CLAUDE_PROJECT_DIR="$root" "$guard"
+cp "$work/c.json" "$root/.claude/company.json"
+cp "$root/.claude/project.conf" "$work/p.conf"; rm "$root/.claude/project.conf"
+broken "project.conf ausente" env CLAUDE_PROJECT_DIR="$root" "$guard"
+echo 'X="' >"$root/.claude/project.conf"; broken "project.conf quebrado" env CLAUDE_PROJECT_DIR="$root" "$guard"
+cp "$work/p.conf" "$root/.claude/project.conf"
+[ "$(jq -r '.hooks.PreToolUse[0].hooks[0].onFailure' "$root/.claude/settings.json")" = block ] && ok || no "onFailure"
+
+echo "$pass ok, $fails falha(s)"
+[ "$fails" = 0 ]

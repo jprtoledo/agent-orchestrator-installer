@@ -26,7 +26,7 @@ draft_of() {
 to_real() { case "$1" in claude/*) echo ".$1" ;; CLAUDE.tpl.md) echo CLAUDE.md ;; gitignore) echo .gitignore ;; *) echo "$1" ;; esac; }
 to_neutral() { case "$1" in .claude/*) echo "${1#.}" ;; CLAUDE.md) echo CLAUDE.tpl.md ;; .gitignore) echo gitignore ;; *) echo "$1" ;; esac; }
 
-# Write the draft with its installed names, plus the manifest, in $tmp.
+# Write the draft with its installed names, the generated agents and the manifest, in $tmp.
 build() {
   tmp="$(mktemp -d)"
   local f real
@@ -37,6 +37,7 @@ build() {
     cp -p "$draft/$f" "$tmp/$real"
   done < <(cd "$draft" && find . -type f | sed 's|^\./||')
   mkdir -p "$tmp/setup"
+  "$home/bin/generate.sh" "$tmp" || die "os agentes não foram gerados: corrija claude/company.json ou setup/roles/ no rascunho"
   local list; list="$(cd "$tmp" && find . -type f | sed 's|^\./||' | sort)"
   printf '%s\n' "$list" >"$tmp/$manifest"
 }
@@ -54,15 +55,17 @@ cmd_load() {
   draft_of "${1:-}"
   local src="${2:-}" f to
   [ -f "$src/$manifest" ] || die "'$src' não tem uma instalação feita por aqui ($manifest não existe)"
+  [ -f "$src/.claude/company.json" ] || die "'$src' é de uma versão anterior, sem .claude/company.json: a migração ainda não existe"
   [ ! -e "$draft" ] || die "drafts/$1 já existe: retome esse rascunho ou use outro nome"
   src="$(cd "$src" && pwd -P)"
-  # Installed files that still exist, plus agents, skills, hooks and jobs created since.
+  # Installed files that still exist, plus roles, skills, hooks and jobs created since. Agents are generated again.
   while IFS= read -r f; do
     [ -f "$src/$f" ] || continue
+    case "$f" in .claude/agents/*) continue ;; esac
     to="$draft/$(to_neutral "$f")"
     mkdir -p "$(dirname "$to")"
     cp -p "$src/$f" "$to"
-  done < <({ cat "$src/$manifest"; cd "$src" && find .claude/agents .claude/skills .claude/hooks ops -type f 2>/dev/null; } | sort -u)
+  done < <({ cat "$src/$manifest"; cd "$src" && find .claude/skills .claude/hooks setup/roles ops -type f 2>/dev/null; } | sort -u)
   echo "configuração de $src carregada em drafts/$1"
 }
 

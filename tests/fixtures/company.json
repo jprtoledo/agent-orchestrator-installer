@@ -1,0 +1,19 @@
+{
+  "products": {
+    "loja": { "repos": ["loja-web", "loja-api"] },
+    "app": { "repos": ["app-mono"] }
+  },
+  "private": ["company/finance", "company/legal"],
+  "agents": [
+    { "name": "ceo", "role": "ceo", "mcp": ["linear"] },
+    { "name": "contador", "role": "contador", "areas": ["company/finance"], "mcp": ["banco__get_balance"] },
+    { "name": "advogado", "role": "contador", "areas": ["company/legal"], "reads": ["company/finance"] },
+    { "name": "pm-loja", "role": "pm", "product": "loja" },
+    { "name": "front-loja", "role": "frontend", "product": "loja", "reportsTo": "pm-loja", "repos": ["loja-web"], "notes": ["React & TypeScript", "Testes com vitest"] },
+    { "name": "back-loja", "role": "backend", "product": "loja", "reportsTo": "pm-loja", "repos": ["loja-api"], "notes": "Go" },
+    { "name": "front-app", "role": "frontend", "product": "app", "repos": ["app-mono/web"], "notes": "Flutter" },
+    { "name": "back-app", "role": "backend", "product": "app", "repos": ["app-mono/api"] },
+    { "name": "reviewer", "role": "reviewer" },
+    { "name": "tester", "role": "tester" }
+  ]
+}

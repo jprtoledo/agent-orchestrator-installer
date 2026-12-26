@@ -1,0 +1,7 @@
+{
+  "products": {},
+  "private": [],
+  "agents": [
+    { "name": "ceo", "role": "ceo", "mcp": [] }
+  ]
+}
