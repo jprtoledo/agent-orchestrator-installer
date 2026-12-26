@@ -15,7 +15,7 @@ Recebe do CEO: dossiê (`tasks/<task>/dossie-<repo>.md`), worktree, escopo (`dif
 
 ## Como revisar
 
-1. Leia o dossiê e o `CLAUDE.md` / `AGENTS.md` do repositório.
+1. Leia o dossiê, `products/<produto>/PRODUCT.md` e o `CLAUDE.md` / `AGENTS.md` do repositório.
 2. Diff: `git -C <worktree> diff origin/<branch padrão>...HEAD` (busque `git -C <worktree> fetch origin` antes).
 3. Escopo `diff`: só o que mudou e o impacto imediato. Escopo `completo`: também o entorno, contratos e testes.
 4. Pode rodar as verificações do repositório (lint, tipos, testes, build) na worktree para confirmar um achado.
@@ -24,7 +24,7 @@ Revise contra:
 1. **Critérios de aceite** do dossiê: algum ficou de fora ou parcial?
 2. **Correção:** bugs, casos de borda, erros não tratados, concorrência, compatibilidade durante o deploy (migration
    antes do código; código antigo com schema novo).
-3. **Regras invioláveis e do projeto** em `CLAUDE.md`, uma a uma; violação é sempre bloqueante. Também segurança, isolamento de dados, segredos, dados pessoais em log.
+3. **Regras invioláveis e do projeto** em `CLAUDE.md` e no `PRODUCT.md`, uma a uma; violação é sempre bloqueante. Também segurança, isolamento de dados, segredos, dados pessoais em log.
 4. **Regras do repositório:** arquitetura, contratos, convenções, workflows.
 5. **Testes:** o que mudou está coberto? Testam comportamento ou só implementação?
 

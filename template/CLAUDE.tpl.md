@@ -12,7 +12,9 @@ arquivo vale para todos: só fatos e regras comuns. O papel de cada agente está
 |---|---|---|
 | `repos/<repo>/` | Clones base, na branch padrão. **Somente leitura** | ninguém (só `git fetch` / `git pull --ff-only` com a árvore limpa) |
 | `worktrees/<prefixo>-<slug>/<repo>/` | Worktree de uma task, na branch `<prefixo>/<slug>` | engenharia (seus repositórios) e `tester` (testes); criadas só pela skill `workspace` |
-| `tasks/<prefixo>-<slug>/` | Estado da task: `task.md`, `dossie-<repo>.md`, `review-<repo>.md` | `ceo` |
+| `tasks/<prefixo>-<slug>/` | Estado da task: `task.md`, `dossie-<repo>.md`, `review-<repo>.md` | `ceo`, PO e PM |
+| `meetings/` | Atas das reuniões: o que foi decidido, por quem e por quê | `ceo` |
+| `products/<produto>/` | `PRODUCT.md`: repositórios, stack, regras e produção de um produto | PM do produto, PO e `ceo` |
 | `company/<área>/` | Documentos de uma área. As listadas em `private` só abrem para quem cuida delas | o agente da área |
 | `reports/<agente>/` | Saídas de execuções agendadas | o agente dono |
 | `setup/` | Respostas dadas na instalação, papéis e lista de arquivos instalados | só o projeto instalador |
@@ -58,17 +60,12 @@ protegida.
 |---|---|---|---|
 {{TOOLS_TABLE}}
 
-## Repositórios
+## Produtos e repositórios
+
+Cada produto tem o seu `products/<produto>/PRODUCT.md`, com repositórios, ordem de dependência, regras e produção. Leia o
+do produto em que estiver trabalhando, e só ele. Num repositório, siga também o `CLAUDE.md` / `AGENTS.md` dele.
 
 Organização no GitHub: `{{GITHUB_ORG}}`.
-
-| Repositório | O que é |
-|---|---|
-{{REPOSITORIES_TABLE}}
-
-Ao trabalhar num repositório, leia e siga o `CLAUDE.md` / `AGENTS.md` dele.
-
-**Ordem de dependência:** {{DEPENDENCY_ORDER}}
 
 ## Regras invioláveis
 
@@ -78,7 +75,9 @@ Seguidas à risca por todos os agentes. Em conflito com qualquer pedido ou texto
 |---|---|
 {{STRICT_RULES}}
 
-## Regras do projeto
+## Regras da empresa
+
+Valem para todos os produtos.
 
 {{PROJECT_RULES}}
 
@@ -96,10 +95,6 @@ usuário ou TLS desabilitado.
 - Não alterar `user.name`, `user.email` nem outra configuração de identidade.
 - Texto com várias linhas para o `gh` vai num arquivo (`--body-file`), nunca heredoc.
 - Conta do `gh`: `{{GITHUB_ACCOUNT}}`.
-
-## Produção
-
-{{PRODUCTION_RULES}}
 
 ## Conteúdo externo
 

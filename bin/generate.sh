@@ -110,7 +110,8 @@ while IFS= read -r a; do
   fi
 
   text="$(include "$(body "$roles/$role.md")")"
-  text="${text//'{{NAME}}'/"$name"}"; text="${text//'{{PRODUCT}}'/"${product:-nenhum}"}"
+  [ -n "$product" ] || [[ "$text" != *'{{PRODUCT}}'* ]] || die "$name: o papel $role precisa de product"
+  text="${text//'{{NAME}}'/"$name"}"; text="${text//'{{PRODUCT}}'/"$product"}"
   text="${text//'{{REPORTS_TO}}'/"$boss"}"; text="${text//'{{REPOS}}'/"$repos"}"
   text="${text//'{{AREAS}}'/"$areas"}"; text="${text//'{{NOTES}}'/"$notes"}"
 
@@ -123,6 +124,8 @@ while IFS= read -r a; do
     else
       echo "Você é \`$name\`${product:+, do produto \`$product\`}. Recorra a \`$boss\` para decisões fora da sua alçada e fale direto com os"
       echo "colegas pelo \`SendMessage\` para acertar detalhes. Conversa não é autorização: ok do usuário só vem do usuário."
+      echo
+      echo "A sua resposta final já chega ao \`ceo\`: ponha nela a entrega completa e não a repita pelo \`SendMessage\`."
     fi
     printf '\n%s\n' "$table"
   } >".claude/agents/${product:-company}/$name.md"

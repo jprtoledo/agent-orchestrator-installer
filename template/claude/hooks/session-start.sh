@@ -5,8 +5,12 @@ cat >/dev/null
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 cd "$root" || exit 0
 
-pending="$(grep -rlE '\{\{[^}]+\}\}' CLAUDE.md .claude/agents .claude/skills ops/jobs --include='*.md' 2>/dev/null | tr '\n' ' ')"
+pending="$(grep -rlE '\{\{[^}]+\}\}' CLAUDE.md .claude/agents .claude/skills products ops/jobs --include='*.md' 2>/dev/null | tr '\n' ' ')"
 [ -n "$pending" ] && echo "Projeto ainda não configurado (lacunas {{...}} em: $pending). Termine a configuração pelo projeto instalador antes de qualquer task."
+
+# Meetings that ended without a decision: their participants are gone, only the notes remain.
+open="$(grep -lE '^- \*\*Situação:\*\* (em andamento|aguardando)' meetings/*.md 2>/dev/null | tr '\n' ' ')"
+[ -n "$open" ] && echo "Reuniões em aberto: $open"
 
 tasks=()
 for d in tasks/*/; do

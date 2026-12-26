@@ -16,6 +16,8 @@ orch="$home/bin/orchestrator.sh"
 draft="$home/drafts/acme"
 cp "$src/tests/fixtures/company.json" "$draft/claude/company.json"
 cp "$src/tests/fixtures/roles/"*.md "$draft/setup/roles/"
+"$orch" check acme >/dev/null 2>&1 && no "check aceitou lacunas" || ok
+for p in loja app; do [ -f "$draft/products/$p/PRODUCT.md" ] && ok || no "PRODUCT.md de $p não foi criado"; done
 # Fill the interview placeholders, but not the ones that belong to the generator.
 grep -rlE '\{\{' "$draft" --include='*.md' | xargs sed -i -E \
   '/\{\{(> [a-z-]+|NAME|PRODUCT|REPORTS_TO|REPOS|AREAS|NOTES)\}\}/!s/\{\{[A-Z0-9_]+\}\}/x/g'
@@ -36,8 +38,11 @@ hasnt loja/front-loja.md "can: ["
 hasnt loja/front-loja.md "{{"
 has company/ceo.md '| `back-app` | backend | app |'
 hasnt company/ceo.md "disallowedTools"
+has loja/pm-loja.md "PM** do produto \`loja\`"
+has loja/pm-loja.md "disallowedTools: Agent, Bash"
+has loja/front-loja.md "products/loja/PRODUCT.md"
 has company/contador.md '`company/finance`'
-[ "$(find "$root/.claude/agents" -name '*.md' | wc -l)" = 10 ] && ok || no "número de agentes gerados"
+[ "$(find "$root/.claude/agents" -name '*.md' | wc -l)" = 11 ] && ok || no "número de agentes gerados"
 
 # Loading an installation and installing it again changes nothing.
 "$orch" load copia "$root" >/dev/null 2>&1 && ok || no "load"
@@ -53,21 +58,22 @@ invalid() { # invalid <expected message> <jq filter>
 }
 invalid "nome repetido: contador" '.agents += [.agents[1]]'
 invalid "exatamente um agente" '.agents |= map(select(.role != "ceo"))'
-invalid "nome de agente inválido" '.agents[4].name = "front--2"'
-invalid "não existe em setup/roles" '.agents[4].role = "mago"'
-invalid "responde a ninguem" '.agents[4].reportsTo = "ninguem"'
-invalid "dá voltas" '.agents[3].reportsTo = "front-loja"'
-invalid "não é do produto loja" '.agents[4].repos = ["app-mono"]'
-invalid "não está em nenhum produto" '.agents[4].repos = ["outro"]'
-invalid "escrevem no mesmo lugar" '.agents[5].repos = ["loja-web"]'
-invalid "escrevem no mesmo lugar" '.agents[7].repos = ["app-mono"]'
-invalid "precisa da lista repos" 'del(.agents[4].repos)'
+invalid "nome de agente inválido" '.agents[5].name = "front--2"'
+invalid "não existe em setup/roles" '.agents[5].role = "mago"'
+invalid "responde a ninguem" '.agents[5].reportsTo = "ninguem"'
+invalid "dá voltas" '.agents[4].reportsTo = "front-loja"'
+invalid "não é do produto loja" '.agents[5].repos = ["app-mono"]'
+invalid "não está em nenhum produto" '.agents[5].repos = ["outro"]'
+invalid "escrevem no mesmo lugar" '.agents[6].repos = ["loja-web"]'
+invalid "escrevem no mesmo lugar" '.agents[8].repos = ["app-mono"]'
+invalid "precisa da lista repos" 'del(.agents[5].repos)'
 invalid "têm a mesma área" '.agents[2].areas = ["company/finance/notas"]'
 invalid "área inválida" '.agents[2].areas = ["../fora"]'
 invalid "área inválida" '.agents[2].areas = [".claude"]'
 invalid "área reservada sem dono" '.private += ["company/rh"]'
-invalid "capacidade desconhecida" '.agents[4].can = ["tudo"]'
-invalid "produto x não existe" '.agents[4].product = "x"'
+invalid "capacidade desconhecida" '.agents[5].can = ["tudo"]'
+invalid "precisa de product" 'del(.agents[4].product)'
+invalid "produto x não existe" '.agents[5].product = "x"'
 
 # ------------------------------------------------------------------ guard
 guard="$root/.claude/hooks/guard.sh"
@@ -138,6 +144,11 @@ wr deny front-loja "$root/company/finance/2026.md"
 wr allow pm-loja "$root/tasks/fix-a/dossie-loja-web.md"
 wr allow pm-loja "$root/products/loja/PRODUCT.md"
 wr deny pm-loja "$root/products/app/PRODUCT.md"
+wr allow po "$root/products/app/PRODUCT.md"
+wr allow po "$root/tasks/fix-a/task.md"
+wr deny po "$wt/loja-web/src/a.ts"
+wr deny po "$root/company/finance/2026.md"
+wr deny pm-loja "$root/meetings/cupom.md"
 wr allow ceo "$root/meetings/cupom.md" ""
 wr deny ceo "$root/repos/loja-web/a.ts" ""
 wr allow front-loja "$root/reports/front-loja/x.md"
@@ -179,6 +190,10 @@ sh allow front-loja "git -C worktrees/fix-a/loja-web push -u origin HEAD"
 sh allow front-app "git -C $wt/app-mono commit -m x"
 sh allow front-loja "git commit -m x" id "$wt/loja-web"
 sh deny front-loja "git commit -m x"
+sh deny front-loja "git commit -m x" id "$wt/loja-api"
+sh deny front-loja "echo x > a.go" id "$wt/loja-api"
+sh allow front-loja "git -C $wt/loja-web add a.ts" id "$wt/loja-api"
+sh allow front-loja "W=$wt/loja-web; git -C \$W commit -m x" id "$wt/loja-api"
 sh deny front-loja "git -C $wt/loja-api commit -m x"
 sh deny front-loja "rm $wt/loja-api/a.go"
 sh deny front-loja "echo x > $wt/loja-api/a.go"
@@ -214,6 +229,13 @@ sh deny reviewer "git -C $wt/loja-web commit -m x"
 sh deny reviewer "echo x > $wt/loja-web/a"
 sh allow reviewer "npm test > /tmp/saida.txt"
 sh deny reviewer "aws s3 ls"
+
+# Session start: open meetings are listed, decided ones are not
+start() { CLAUDE_PROJECT_DIR="$root" "$root/.claude/hooks/session-start.sh" </dev/null; }
+sed 's/Situação:\*\* em andamento/Situação:** decidida/' "$root/.claude/skills/meeting/templates/ata.md" >"$root/meetings/a.md"
+grep -q 'Reuniões em aberto' <<<"$(start)" && no "listou reunião decidida" || ok
+cp "$root/.claude/skills/meeting/templates/ata.md" "$root/meetings/b.md"
+grep -q 'Reuniões em aberto: meetings/b.md' <<<"$(start)" && ok || no "não listou reunião em aberto"
 
 # Broken environment: everything is denied
 broken() { # broken <label> <env and command...>

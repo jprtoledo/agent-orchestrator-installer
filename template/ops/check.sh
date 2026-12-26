@@ -8,7 +8,7 @@ fails=0
 bad() { echo "✗ $*"; fails=$((fails + 1)); }
 
 # 1. Placeholders
-left="$(grep -rnoE '\{\{[^}]+\}\}' CLAUDE.md README.md .claude/agents .claude/skills ops/jobs --include='*.md' 2>/dev/null)"
+left="$(grep -rnoE '\{\{[^}]+\}\}' CLAUDE.md README.md .claude/agents .claude/skills products ops/jobs --include='*.md' 2>/dev/null)"
 [ -z "$left" ] || { bad "lacunas por preencher:"; sed 's/^/    /' <<<"$left"; }
 
 # 2. project.conf
@@ -59,6 +59,9 @@ if jq -e '.agents | length > 0' "$company" >/dev/null 2>&1; then
   present="$(find .claude/agents -name '*.md' -exec sed -sn '2,/^---$/s/^name: //p' {} + 2>/dev/null | sort)"
   while read -r n; do [ -z "$n" ] || bad "'$n' está em $company, mas não em .claude/agents"; done < <(comm -23 <(echo "$registered") <(echo "$present"))
   while read -r n; do [ -z "$n" ] || bad "'$n' está em .claude/agents (ou repetido), mas não em $company: o guard vai bloqueá-lo"; done < <(comm -13 <(echo "$registered") <(echo "$present"))
+  while read -r p; do
+    [ -z "$p" ] || [ -f "products/$p/PRODUCT.md" ] || bad "falta products/$p/PRODUCT.md"
+  done < <(jq -r '.products // {} | keys[]' "$company")
 else
   bad "$company não existe ou não tem agentes"
 fi

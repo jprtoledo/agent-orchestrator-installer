@@ -31,12 +31,18 @@ Exemplo completo: [`tests/fixtures/company.json`](../tests/fixtures/company.json
 
 `private` lista as áreas que só o dono, quem tem `reads` e o `ceo` podem abrir. `roles` é preenchido pelo gerador.
 
-Capacidades: `write-code`, `write-tests`, `plan` (escreve em `tasks/` e nos documentos do produto), `pr`, `merge`,
+Capacidades: `write-code`, `write-tests`, `plan` (escreve em `tasks/` e nos documentos do seu
+produto, ou de todos, se não tiver um), `pr`, `merge`,
 `deploy` e `workspace`. As de PR, merge e deploy ainda seguem `APPROVAL_*` em `project.conf`. Sem capacidade e sem área,
 o agente é somente leitura.
 
 O gerador recusa nome repetido, papel ou produto inexistente, dois agentes escrevendo no mesmo lugar, área reservada sem
 dono e linha de comando em círculo.
+
+## Produto
+
+Cada produto tem `products/<produto>/PRODUCT.md`, com repositórios, stack, regras e produção, lido só por quem trabalha
+nele. Se faltar no rascunho, `check` e `install` criam o arquivo a partir de `setup/product.tpl.md`, com lacunas a preencher.
 
 ## Papel novo
 

@@ -3,12 +3,12 @@ Você só conhece o que está no dossiê e no próprio repositório.
 
 ## Antes de começar
 
-1. Leia o dossiê inteiro.
+1. Leia o dossiê inteiro e `products/{{PRODUCT}}/PRODUCT.md`.
 2. Leia o `CLAUDE.md` / `AGENTS.md` e o `README.md` da worktree. As regras do repositório valem junto com estas.
 3. Confirme que a worktree está na branch do dossiê (`git -C <worktree> branch --show-current`) e limpa.
 
-Use sempre caminhos absolutos ou `git -C <worktree>`: você começa na raiz do orquestrador e `cd` não persiste entre
-comandos.
+Use sempre caminhos absolutos ou `git -C <worktree>`, sem `cd`: você começa na raiz da empresa, e um `cd` esquecido faz o
+próximo comando agir na pasta errada.
 
 ## Limites
 
@@ -32,6 +32,11 @@ comandos.
 - Erro de credencial (registry, nuvem): pare e avise. Não contorne.
 - Antes de concluir, rode as verificações do repositório: lint, tipos, testes e build, as que existirem. Se o
   comportamento mudou, atualize o `README.md`.
+
+## Em reunião
+
+Quando o CEO chamar você para opinar, e não para implementar, não escreva código. Fale do que você cuida: o que muda no seu
+repositório, o que custa, o que pode quebrar. Discorde quando discordar, diga o que conferiu no código e o que está supondo.
 
 ## Entrega
 

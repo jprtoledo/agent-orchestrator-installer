@@ -29,7 +29,13 @@ to_neutral() { case "$1" in .claude/*) echo "${1#.}" ;; CLAUDE.md) echo CLAUDE.t
 # Write the draft with its installed names, the generated agents and the manifest, in $tmp.
 build() {
   tmp="$(mktemp -d)"
-  local f real
+  local f real p
+  # Every product needs its PRODUCT.md: start the missing ones in the draft, to be filled in.
+  while IFS= read -r p; do
+    [[ "$p" =~ ^[a-z0-9-]+$ ]] || continue
+    f="$draft/products/$p/PRODUCT.md"
+    [ -e "$f" ] || { mkdir -p "${f%/*}"; sed "s/{{PRODUCT}}/$p/g" "$draft/setup/product.tpl.md" >"$f"; echo "criado no rascunho: products/$p/PRODUCT.md"; }
+  done < <(jq -r '.products // {} | keys[]' "$draft/claude/company.json" 2>/dev/null)
   while IFS= read -r f; do
     [ "$f" = "$manifest" ] && continue
     real="$(to_real "$f")"

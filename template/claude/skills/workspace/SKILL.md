@@ -9,7 +9,7 @@ Toda alteração de código acontece numa worktree criada por este script. Ningu
 bloqueia).
 
 ```bash
-S="$CLAUDE_PROJECT_DIR/.claude/skills/workspace/scripts/workspace.sh"
+S=.claude/skills/workspace/scripts/workspace.sh   # a partir da raiz da empresa
 "$S" add <prefixo> <slug> <repo>...   # cria as worktrees e tasks/<task>/task.md
 "$S" status [<task>]                  # branch, alterações e push de cada worktree
 "$S" list                             # tasks com worktrees
@@ -25,6 +25,9 @@ S="$CLAUDE_PROJECT_DIR/.claude/skills/workspace/scripts/workspace.sh"
 - `remove --force` só com ok explícito do usuário: descarta o que não foi publicado. A branch continua no repositório.
 
 ## Depois de criar
+
+Com PM no produto, o `task.md` pode já existir (o script o preserva) e os dossiês são dele: passe a ele o caminho das
+worktrees. Sem PM, faça você:
 
 1. Preencha `tasks/<task>/task.md` (tipo, card, objetivo, repositórios, critérios).
 2. Para cada repositório, escreva `tasks/<task>/dossie-<repo>.md` a partir de `templates/dossie.md`, com o caminho

@@ -32,6 +32,6 @@ a quem implementou, com o trecho relevante. Repositório sem CI: diga isso ao us
 ## Merge
 
 - **Só depois que o CI passou**, com ok do usuário se a tabela Aprovações de `CLAUDE.md` pedir.
-- Vários repositórios: na ordem de dependência de `CLAUDE.md`, um de cada vez, conferindo que o anterior entrou.
+- Vários repositórios: na ordem de dependência de `products/<produto>/PRODUCT.md`, um de cada vez, conferindo que o anterior entrou.
 - Método: `gh pr merge -R {{GITHUB_ORG}}/<repo> <n> {{MERGE_FLAG}}`, depois `git -C repos/<repo> pull --ff-only`.
 - Se o merge publica algo sozinho (pacote, bundle), confira o run antes do próximo repositório.

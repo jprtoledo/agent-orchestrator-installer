@@ -167,7 +167,7 @@ case "$tool" in
     [ "$role" = ceo ] && exit 0
     if can plan; then
       case "$rel" in tasks/*) exit 0 ;; esac
-      [ -z "$product" ] || { under "$rel" "products/$product" && exit 0; }
+      under "$rel" "products${product:+/$product}" && exit 0
     fi
     deny "$rel não é da sua área.$(hint areas "$rel")"
     ;;
@@ -197,7 +197,9 @@ writes_into() { grep -Eq ">[|]?[[:space:]]*[\"']?((\./)?|$rootre/)($1)" <<<"$pla
 
 # Repositories touched by the command, from worktrees/<task>/<repo>/... and from the current folder.
 trees="$(grep -oE "worktrees/[^/[:space:]\"';&|]+/[^[:space:]\"';&|)]+" <<<"$cmd" | sed -E 's#^worktrees/[^/]+/##; s#/+$##' | sort -u)"
-case "$cwd/" in "$root"/worktrees/*/*/*) here="${cwd#"$root"/worktrees/*/}" ;; *) here="" ;; esac
+# The folder only counts when the command names no worktree: agents leave the terminal in a repository they were reading.
+here=""
+[ -n "$trees" ] || case "$cwd/" in "$root"/worktrees/*/*/*) here="${cwd#"$root"/worktrees/*/}" ;; esac
 
 # Reserved areas: the folder itself, or a parent of it given as a whole.
 for p in $hidden; do

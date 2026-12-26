@@ -15,7 +15,7 @@ Siga a tabela **Aprovações** de `CLAUDE.md`; quando pede ok, ele vale para um 
 
 ## Regras
 
-- Ordem: a de dependência em `CLAUDE.md`. Espere cada passo terminar com sucesso antes do próximo.
+- Ordem: a de dependência em `products/<produto>/PRODUCT.md`. Espere cada passo terminar com sucesso antes do próximo.
 - Mudança de infraestrutura: mostre o plano (`add / change / destroy`) ao usuário e espere o ok, sempre. `destroy` inesperado: pare.
 - Depois do deploy, confira em produção e comente no card.
 - **Rollback:** {{ROLLBACK}}
