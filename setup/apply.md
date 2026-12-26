@@ -104,3 +104,26 @@ sem agente no quadro, não vira nada, e serve para uma contratação futura.
 `bin/orchestrator.sh load <slug> <pasta>`, mude o `company.json` e instale de novo com `--overwrite`, com ok. O arquivo de
 quem saiu vai para o backup; os documentos da área dele continuam na pasta. Decida com o usuário quem passa a cuidar dela,
 porque área reservada precisa de dono.
+
+## Migrar uma instalação antiga
+
+Instalações com `lead` e `dev` não têm `company.json`. O `load` cria um rascunho novo e deixa os arquivos antigos em
+`drafts/<slug>/previous/`, só para leitura: a pasta não é instalada. `project.conf`, respostas, jobs e skills próprias do
+usuário já vêm no lugar.
+
+1. Leia `previous/` e as respostas. Proponha o quadro a partir do que já existe:
+
+   | Antes | Agora |
+   |---|---|
+   | `lead` | `ceo` |
+   | `dev` | um agente de engenharia por repositório ou grupo de repositórios |
+   | `reviewer`, `tester`, `investigator` | os mesmos |
+   | papel criado pelo usuário | molde em `setup/roles/`, com `can` e, no quadro, `areas` ou `mcp` |
+
+2. Pergunte só o que falta: quais produtos, que áreas contratar, o que é reservado.
+3. Passe para os lugares novos o que o usuário personalizou: regras e tabelas do `CLAUDE.md`, repositórios e produção para o
+   `PRODUCT.md`, estilo e autonomia do `lead` para `setup/roles/ceo.md`, notas de stack do `dev` para `notes`, permissões do
+   `settings.json` e o que ele mudou nas skills padrão.
+4. Nos jobs, troque `agent: lead` ou `agent: dev` por alguém do quadro.
+5. Mostre o que muda e instale com `--overwrite`, com ok. Os arquivos antigos vão para `.orchestrator-backup/`; `repos/`,
+   `worktrees/`, `tasks/` e `reports/` não são tocados. Tasks em andamento continuam valendo.

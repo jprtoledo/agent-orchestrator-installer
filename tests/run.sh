@@ -18,8 +18,11 @@ cp "$src/tests/fixtures/company.json" "$draft/claude/company.json"
 "$orch" check acme >/dev/null 2>&1 && no "check aceitou lacunas" || ok
 for p in loja app; do [ -f "$draft/products/$p/PRODUCT.md" ] && ok || no "PRODUCT.md de $p não foi criado"; done
 # Fill the interview placeholders, but not the ones that belong to the generator.
-grep -rlE '\{\{' "$draft" --include='*.md' | xargs sed -i -E \
-  '/\{\{(> [a-z-]+|NAME|PRODUCT|REPORTS_TO|REPOS|AREAS|NOTES)\}\}/!s/\{\{[A-Z0-9_]+\}\}/x/g'
+fill() {
+  grep -rlE '\{\{' "$1" --include='*.md' | xargs sed -i -E \
+    '/\{\{(> [a-z-]+|NAME|PRODUCT|REPORTS_TO|REPOS|AREAS|NOTES)\}\}/!s/\{\{[A-Z0-9_]+\}\}/x/g'
+}
+fill "$draft"
 if out="$("$orch" check acme 2>&1)"; then ok; else no "check: $out"; fi
 root="$work/acme"
 if out="$("$orch" install acme "$root" --git 2>&1)"; then ok; else no "install: $out"; exit 1; fi
@@ -58,6 +61,24 @@ jq '.agents |= map(select(.name != "tester")) | .agents += [{name:"designer",rol
 [ ! -e "$root/.claude/agents/company/tester.md" ] && ls "$root"/.orchestrator-backup/*/.claude/agents/company/tester.md >/dev/null 2>&1 && ok || no "tester não foi para o backup"
 grep -q "regra nova" "$root/products/loja/PRODUCT.md" && ok || no "PRODUCT.md editado foi perdido"
 "$orch" install copia "$root" --overwrite >/dev/null 2>&1 && ok || no "voltar ao quadro anterior"
+
+# Migration: an installation with the previous team
+old="$work/antiga"; mkdir -p "$old"/{setup,ops/jobs,tasks/fix-a} "$old/.claude"/{agents/core,skills/boletim,skills/pr,hooks}
+for f in lead dev; do printf -- '---\nname: %s\ndescription: x\n---\ntexto antigo\n' $f >"$old/.claude/agents/core/$f.md"; done
+echo '{"agent":"lead"}' >"$old/.claude/settings.json"; echo "regras antigas" >"$old/CLAUDE.md"; echo "antiga" >"$old/.claude/skills/pr/SKILL.md"
+printf -- '---\nname: boletim\ndescription: x\n---\n' >"$old/.claude/skills/boletim/SKILL.md"
+sed 's/^PROJECT_SLUG=.*/PROJECT_SLUG="antiga"/; s/^APPROVAL_PR=.*/APPROVAL_PR="deny"/' "$src/template/claude/project.conf" >"$old/.claude/project.conf"
+echo "respostas" >"$old/setup/answers.md"; echo "andamento" >"$old/tasks/fix-a/task.md"
+(cd "$old" && find . -type f -not -path './tasks/*' | sed 's|^\./||' | sort >"$work/m" && mv "$work/m" setup/manifest.txt)
+"$orch" load antiga "$old" >/dev/null 2>&1 && ok || no "load de instalação antiga"
+m="$home/drafts/antiga"
+[ -f "$m/previous/.claude/agents/core/lead.md" ] && [ -f "$m/previous/CLAUDE.md" ] && [ -f "$m/previous/.claude/skills/pr/SKILL.md" ] && ok || no "previous incompleto"
+grep -q 'APPROVAL_PR="deny"' "$m/claude/project.conf" && [ -f "$m/claude/skills/boletim/SKILL.md" ] && grep -qx respostas "$m/setup/answers.md" && ok || no "personalização não veio"
+grep -q '"agent": "ceo"' "$m/claude/settings.json" && ok || no "settings antigo ficou no rascunho"
+fill "$m"
+if out="$("$orch" install antiga "$old" --overwrite 2>&1)"; then ok; else no "instalar migração: $out"; fi
+[ ! -e "$old/.claude/agents/core/lead.md" ] && [ ! -e "$old/previous" ] && [ -f "$old/.claude/agents/company/ceo.md" ] && grep -qx andamento "$old/tasks/fix-a/task.md" && ok || no "resultado da migração"
+ls "$old"/.orchestrator-backup/*/.claude/agents/core/lead.md >/dev/null 2>&1 && ok || no "backup da migração"
 
 # A company without code: no products, no engineering.
 d="$work/semcodigo"; mkdir -p "$d/.claude" "$d/setup"; cp -r "$draft/setup/roles" "$d/setup/"

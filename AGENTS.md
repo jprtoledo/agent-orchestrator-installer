@@ -32,7 +32,8 @@ efeito no dia a dia, não pelo nome do arquivo.
    - **rápido:** só o essencial, com padrões recomendados para o resto;
    - **completo:** todas as etapas.
 4. Assim que souber o nome da empresa: `bin/orchestrator.sh new <slug>`. Em ajuste:
-   `bin/orchestrator.sh load <slug> <pasta>`, e trate só o que ele quer mudar.
+   `bin/orchestrator.sh load <slug> <pasta>`, e trate só o que ele quer mudar. Se o script avisar que a instalação é antiga,
+   siga "Migrar uma instalação antiga" em `setup/apply.md`.
 
 ## Como entrevistar
 

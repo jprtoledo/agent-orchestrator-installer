@@ -2,6 +2,7 @@
 # Build a configured orchestrator from template/ and install it in the user's folder.
 #   orchestrator.sh new <slug>                         start drafts/<slug>/ from template/
 #   orchestrator.sh load <slug> <installed folder>     start drafts/<slug>/ from an existing installation
+#       (one made before company.json starts from template/, with the old files in drafts/<slug>/previous/)
 #   orchestrator.sh check <slug>                       verify the draft (nothing is installed)
 #   orchestrator.sh install <slug> <folder> [--git] [--overwrite]
 #       --git        run git init if the folder is not in a repository yet (no commit, no remote)
@@ -15,7 +16,7 @@ tmp=""
 trap '[ -z "$tmp" ] || rm -rf "$tmp"' EXIT
 
 die() { echo "erro: $*" >&2; exit 1; }
-usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 draft_of() {
   [[ "${1:-}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "nome curto inválido '${1:-}' (minúsculas, números e hífen)"
@@ -38,6 +39,7 @@ build() {
   done < <(jq -r '.products // {} | keys[]' "$draft/claude/company.json" 2>/dev/null)
   while IFS= read -r f; do
     [ "$f" = "$manifest" ] && continue
+    case "$f" in previous/*) continue ;; esac   # old files kept only to be read during a migration
     real="$(to_real "$f")"
     mkdir -p "$tmp/$(dirname "$real")"
     cp -p "$draft/$f" "$tmp/$real"
@@ -57,13 +59,33 @@ cmd_new() {
   echo "rascunho criado em drafts/$1"
 }
 
+# An installation with the previous team (lead, dev, ...): start from the current template, carry over what still
+# applies and keep the rest in previous/ for the interviewer to translate.
+migrate() {
+  local src="$2" f to
+  mkdir -p "$home/drafts"
+  cp -r "$home/template" "$draft"
+  while IFS= read -r f; do
+    [ -f "$src/$f" ] || continue
+    to="$draft/previous/$f"
+    case "$f" in
+      .claude/project.conf|setup/answers.md|ops/jobs/*) to="$draft/$(to_neutral "$f")" ;;
+      .claude/skills/*) [ -e "$home/template/$(to_neutral "$f")" ] || to="$draft/$(to_neutral "$f")" ;;
+    esac
+    mkdir -p "$(dirname "$to")"
+    cp -p "$src/$f" "$to"
+  done < <({ cat "$src/$manifest"; cd "$src" && find .claude/agents .claude/skills .claude/hooks ops -type f 2>/dev/null; } | sort -u | grep -vxF "$manifest")
+  echo "'$src' usa a equipe anterior (lead, dev). Rascunho novo em drafts/$1, com os arquivos antigos em drafts/$1/previous"
+  echo "siga 'Migrar uma instalação antiga' em setup/apply.md"
+}
+
 cmd_load() {
   draft_of "${1:-}"
   local src="${2:-}" f to
   [ -f "$src/$manifest" ] || die "'$src' não tem uma instalação feita por aqui ($manifest não existe)"
-  [ -f "$src/.claude/company.json" ] || die "'$src' é de uma versão anterior, sem .claude/company.json: a migração ainda não existe"
   [ ! -e "$draft" ] || die "drafts/$1 já existe: retome esse rascunho ou use outro nome"
   src="$(cd "$src" && pwd -P)"
+  [ -f "$src/.claude/company.json" ] || { migrate "$1" "$src"; return; }
   # Installed files that still exist, plus roles, skills, hooks and jobs created since. Agents are generated again.
   while IFS= read -r f; do
     [ -f "$src/$f" ] || continue
