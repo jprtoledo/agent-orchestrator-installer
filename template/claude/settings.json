@@ -23,10 +23,13 @@
       "Bash(git -C * fetch*)",
       "Bash(git -C * add *)",
       "Bash(git -C * commit *)",
+      "Bash(git -C * push)",
       "Bash(git -C * push -u origin HEAD)",
+      "Bash(git -C * push origin HEAD)",
       "Bash(.claude/skills/workspace/scripts/workspace.sh add *)",
       "Bash(.claude/skills/workspace/scripts/workspace.sh status*)",
       "Bash(.claude/skills/workspace/scripts/workspace.sh list)",
+      "Bash(git -C repos/* pull --ff-only)",
       "Bash(ops/check.sh)"
     ],
     "deny": [

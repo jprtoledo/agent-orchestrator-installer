@@ -12,6 +12,9 @@ Trabalhe só em `drafts/<slug>/`. Abaixo, os caminhos são os da versão instala
    concreta, no idioma do usuário, sem copiar a conversa.
 4. Repita o `check` até passar.
 
+Edite o rascunho com as ferramentas de arquivo, que já estão liberadas em `drafts/`. Script no terminal para trocar texto
+interrompe o usuário com um pedido de permissão que ele não tem como avaliar.
+
 Os agentes em `.claude/agents/` são **gerados** a cada `check` e `install`. Não os escreva: mude o `company.json` ou o molde
 do papel. Não mexa nos moldes para dizer algo de um agente só; isso vai em `notes`.
 
@@ -21,7 +24,8 @@ do papel. Não mexa nos moldes para dizer algo de um agente só; isso vai em `no
 |---|---|
 | Quem existe, produto, repositórios, a quem recorre | `.claude/company.json` |
 | Stack e particularidades de um agente (regime de imposto, público, linguagem) | `notes` do agente em `company.json` |
-| Informação reservada | `private` em `company.json`; exceção de leitura em `reads` |
+| O que é reservado e quem vê | `private` em `company.json`; exceção de leitura em `reads` |
+| O **conteúdo** reservado (orçamento, faturamento, contrato, nome de cliente) | só um arquivo na pasta reservada, como `company/finance/contexto.md` |
 | Quem usa cada MCP | `mcp` do agente em `company.json` |
 | Um produto: descrição, repositórios, dependência, regras, produção | `products/<produto>/PRODUCT.md` |
 | Empresa, idiomas, Git, definição de pronto, regras comuns | `CLAUDE.md` (nome e descrição também no `README.md`) |
@@ -29,13 +33,17 @@ do papel. Não mexa nos moldes para dizer algo de um agente só; isso vai em `no
 | Regras invioláveis | `CLAUDE.md`, com o tipo de garantia; mais o bloqueio, se houver |
 | Tipos de trabalho | tabela em `CLAUDE.md` **e** `BRANCH_PREFIXES` em `.claude/project.conf` (os mesmos) |
 | PR, merge e deploy | tabela de aprovações em `CLAUDE.md` **e** `APPROVAL_*` em `.claude/project.conf` |
-| Quanto o Claude Code pergunta | `permissions.allow` em `.claude/settings.json`: comandos de teste e build dos repositórios entram aqui |
+| Quanto o Claude Code pergunta | o modo é do usuário, não da pasta: `auto` em `.claude/settings.json` é ignorado. Comandos de teste e build entram em `permissions.allow`, numa forma que valha também para caminho absoluto: `Bash(npm --prefix * test*)` |
 | Estilo de conversa, autonomia, o que lembrar | `setup/roles/ceo.md` |
 | Cards, PR, deploy, ambiente local | a skill de mesmo nome |
 | Guia de marca, sistema de design, documentos existentes | cópia na área do agente, em `company/<área>/`, com ok do usuário |
 | Fluxo do usuário | nova skill `.claude/skills/<fluxo>/SKILL.md` e uma linha em "Fluxos" no `CLAUDE.md` |
 | Fluxo agendado | a skill, um job em `ops/jobs/<fluxo>.md` e o agente do quadro que o executa |
 | Papel que não está no catálogo | `setup/roles/<papel>.md` (ver `docs/company.md`) e o agente em `company.json` |
+
+**Dado reservado não entra em `notes`, `CLAUDE.md`, `PRODUCT.md`, `ceo.md` nem skill**: todos os agentes leem esses arquivos
+e eles vão para o Git. Escreva ali só a regra ("desconto passa pelo contador"), sem o valor. O mesmo vale para
+`setup/answers.md`: registre "teto informado, está em company/finance".
 
 Skill de fluxo: `name` e `description` (o que faz e quando usar) no frontmatter; no corpo, gatilho, passos, ferramentas,
 aprovações, resultado esperado e o que fazer se falhar.
@@ -86,6 +94,9 @@ sem agente no quadro, não vira nada, e serve para uma contratação futura.
 - **Sem deploy:** skill `deploy`.
 - **Sem código:** nenhum agente de engenharia nem de qualidade; skills `workspace`, `pr`, `deploy` e `local-testing`; deixe
   `BRANCH_PREFIXES=""` e tire a tabela de tipos. `products` pode ficar sem `repos`, ou vazio.
+- **Sem GitHub, sem PR:** `MERGE_MODE="push"` e `APPROVAL_PR="deny"` em `project.conf`; apague da skill `pr` as seções de PR,
+  CI e merge e deixe "Sem pull request". Quem entrega é o `ceo`, com `APPROVAL_MERGE`. O servidor Git não terá proteção
+  própria: diga isso ao usuário.
 - **GitLab, Bitbucket:** adapte a skill `pr`. O guard só reconhece o `gh`: ponha os comandos de merge em `ASK_COMMANDS`
   ou `DENY_COMMANDS`.
 

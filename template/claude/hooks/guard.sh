@@ -48,7 +48,7 @@ mcp="${profile[4]}"; hidden="${profile[5]}"; product="${profile[6]}"
 
 # Defaults; .claude/project.conf overrides them.
 PROTECTED_BRANCHES="main|master"; DENY_COMMANDS=""; ASK_COMMANDS=""; DEPLOY_COMMANDS=""; READONLY_CLOUD=""
-APPROVAL_PR="ask"; APPROVAL_MERGE="ask"; APPROVAL_DEPLOY="ask"
+MERGE_MODE="pr"; APPROVAL_PR="ask"; APPROVAL_MERGE="ask"; APPROVAL_DEPLOY="ask"
 TEST_PATHS='(\.test\.|\.spec\.|/tests?/)'
 conf="$root/.claude/project.conf"
 [ -r "$conf" ] || stop ".claude/project.conf não existe."
@@ -236,8 +236,15 @@ if $refs_repos; then
   grep -Eq ">[[:space:]]*[\"']?((\./)?|$rootre/)repos/" <<<"$cmd" && deny "repos/ é somente leitura."
 fi
 
+# Without pull requests, the delivery is this exact command, and it follows the merge approval.
+delivery=false
+if [ "$MERGE_MODE" = push ] && [[ "$cmd" != *$'\n'* ]] &&
+  grep -Eq "^git -C ((\./)?|$rootre/)worktrees/[^/[:space:]]+/[^[:space:];&|<>\$\`()]+ push origin HEAD:($PROTECTED_BRANCHES)\$" <<<"$cmd"; then
+  delivery=true
+fi
+
 # Writing in a worktree: only in the repositories of this agent.
-if $is_git_write || $is_file_verb || writes_into 'worktrees/' || { [ -n "$here" ] && grep -q '>' <<<"$plain"; }; then
+if $delivery; then :; elif $is_git_write || $is_file_verb || writes_into 'worktrees/' || { [ -n "$here" ] && grep -q '>' <<<"$plain"; }; then
   for t in $trees ${here:+"$here"}; do
     can write-code || can write-tests || deny "este agente não edita código.$(hint repos "$t")"
     under "$t" "$repos" || holds "$t" "$repos" || deny "$t não é da sua área.$(hint repos "$t")"
@@ -247,9 +254,14 @@ if $is_git_write && [ "$role" != ceo ] && [ -z "$trees$here" ]; then
   deny "use git -C <caminho da worktree>: fora dela, este agente não altera o Git."
 fi
 
-if grep -Eq "$git_cmd"'push\b' <<<"$cmd"; then
+if ! $delivery && grep -Eq "$git_cmd"'push\b' <<<"$cmd"; then
   if grep -Eq 'push\b.*([[:space:]:]|HEAD:|refs/heads/)('"$PROTECTED_BRANCHES"')([[:space:]]|$)' <<<"$cmd"; then deny "push em branch protegida ($PROTECTED_BRANCHES) é proibido."; fi
   if grep -Eq 'push\b.*([[:space:]](-f|--force)([[:space:]]|$)|[[:space:]]\+[^[:space:]]+)' <<<"$cmd"; then deny "push --force é proibido (use --force-with-lease na própria branch)."; fi
+fi
+
+# Git options that run other programs or write anywhere: common git commands are pre-approved in settings.json.
+if grep -Eq 'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)*[[:space:]]+(-c|--config-env|--exec-path)|git[[:space:]].*[[:space:]]--(output|upload-p|receive-p|exec|ext-diff)' <<<"$noq"; then
+  ask "Opção do git que pode executar outro programa ou gravar fora da worktree."
 fi
 
 [ -n "$DENY_COMMANDS" ] && grep -Eq "$DENY_COMMANDS" <<<"$cmd" \
@@ -272,6 +284,7 @@ gate() {
 }
 grep -Eq 'gh[[:space:]]+pr[[:space:]]+create\b' <<<"$cmd" && gate pr "$APPROVAL_PR" "Abrir PR"
 grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b' <<<"$cmd" && gate merge "$APPROVAL_MERGE" "Merge de PR"
+$delivery && gate merge "$APPROVAL_MERGE" "Entrega na branch principal"
 if grep -Eq 'gh[[:space:]]+workflow[[:space:]]+run\b' <<<"$cmd" || { [ -n "$DEPLOY_COMMANDS" ] && grep -Eq "$DEPLOY_COMMANDS" <<<"$cmd"; }; then
   gate deploy "$APPROVAL_DEPLOY" "Deploy"
 fi

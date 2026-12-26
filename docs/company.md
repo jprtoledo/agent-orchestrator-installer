@@ -59,3 +59,8 @@ Crie `setup/roles/<papel>.md` com o frontmatter de um agente do Claude Code mais
 - Sem `jq`, sem `company.json` ou com erro, ele barra tudo. Exige Claude Code 2.1.295 ou mais novo.
 
 Testes: `tests/run.sh`.
+
+## Entrega sem pull request
+
+Com `MERGE_MODE="push"` em `.claude/project.conf`, o `ceo` leva a branch da task à principal com um comando exato,
+`git -C worktrees/<task>/<repo> push origin HEAD:main`, que segue `APPROVAL_MERGE`. Outro agente ou outro formato é barrado.

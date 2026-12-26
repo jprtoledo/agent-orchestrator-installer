@@ -60,8 +60,10 @@ Para cada produto:
 
 - O que faz, para quem, e o que o diferencia dos outros?
 - Quais repositórios, onde ficam, qual a conta do GitHub? O que cada um faz e qual depende de qual?
+- O Git desta máquina tem nome e e-mail (`git config user.name`)? Sem isso nenhum commit funciona; quem configura é ele.
 - Descubra nos arquivos: linguagem, comandos de lint, teste e build, CI, branch padrão. Repositórios de linguagens
   diferentes têm agentes com notas próprias.
+- Como uma mudança pronta chega à branch principal: PR no GitHub ou, sem GitHub, envio direto com o ok dele?
 - Há áreas frágeis ou proibidas de mexer? Código de terceiros ou gerado?
 - Que regras valem só neste produto?
 
@@ -133,8 +135,10 @@ Mais rigor significa mais agentes por task, portanto mais tempo e mais uso do pl
 - Para PR, merge e deploy: sozinho (`auto`), pede ok (`ask`) ou proibido para os agentes (`deny`)?
 - Outras ações que pedem ok: criar ou alterar card, instalar dependência, mudar banco, mensagem para fora, gasto,
   publicação.
-- Quanto quer ser interrompido por permissões do Claude Code? Padrão: escrever nas pastas da empresa e usar o Git das
-  worktrees não pergunta, porque o guard já limita quem escreve onde. Quem prefere aprovar cada passo tira essa lista.
+- Quanto quer ser interrompido por permissões do Claude Code? Padrão: **modo automático**, que já vem ligado no terminal: o
+  Claude Code avalia os comandos comuns sozinho, e o que está na lista acima **continua parando e perguntando**, porque
+  quem pergunta é o guard. No modo manual (Shift+Tab), cada comando novo pergunta: uma funcionalidade pequena passou de 40
+  perguntas num teste.
 - Quando ele demorar a responder: esperar, seguir com o que não depende dele ou assumir o padrão?
 - O que fazer em emergência? O que pode ser pulado?
 

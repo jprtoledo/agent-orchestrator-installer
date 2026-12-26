@@ -19,6 +19,7 @@ bash -n "$conf" 2>/dev/null || { bad "$conf tem erro de sintaxe"; echo "$fails p
 for v in APPROVAL_PR APPROVAL_MERGE APPROVAL_DEPLOY; do
   case "${!v:-}" in auto|ask|deny) ;; *) bad "$v deve ser auto, ask ou deny" ;; esac
 done
+case "${MERGE_MODE:-pr}" in pr|push) ;; *) bad "MERGE_MODE deve ser pr ou push" ;; esac
 for v in PROTECTED_BRANCHES DENY_COMMANDS ASK_COMMANDS DEPLOY_COMMANDS READONLY_CLOUD TEST_PATHS; do
   grep -Eq "${!v:-}" <<<"" 2>/dev/null
   [ $? -le 1 ] || bad "$v não é uma regex válida: o guard deixaria passar"

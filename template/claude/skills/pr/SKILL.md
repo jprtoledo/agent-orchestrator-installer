@@ -35,3 +35,15 @@ a quem implementou, com o trecho relevante. Repositório sem CI: diga isso ao us
 - Vários repositórios: na ordem de dependência de `products/<produto>/PRODUCT.md`, um de cada vez, conferindo que o anterior entrou.
 - Método: `gh pr merge -R {{GITHUB_ORG}}/<repo> <n> {{MERGE_FLAG}}`, depois `git -C repos/<repo> pull --ff-only`.
 - Se o merge publica algo sozinho (pacote, bundle), confira o run antes do próximo repositório.
+
+## Sem pull request
+
+Só quando `MERGE_MODE="push"` em `.claude/project.conf`. No lugar de abrir PR, depois da revisão e dos testes:
+
+1. Quem implementou atualiza a branch: `git -C <worktree> fetch origin`, `rebase origin/<branch padrão>` se ela andou, e
+   roda as verificações de novo. Conflito que muda comportamento volta para a revisão.
+2. Mostre ao usuário o que muda, em linguagem comum, e o resultado dos testes. Peça o ok se a tabela Aprovações pedir.
+3. Entregue você mesmo, um repositório por vez, na ordem de dependência, exatamente assim:
+   `git -C worktrees/<task>/<repo> push origin HEAD:<branch padrão>`. Qualquer outro formato é bloqueado.
+4. Recusado porque a branch andou: volte ao passo 1. Nunca `--force`.
+5. Confira com `git -C repos/<repo> pull --ff-only` e registre o commit em `tasks/<task>/task.md`.
