@@ -25,6 +25,17 @@ me="$agent"
 [ -n "$agent" ] || stop "sessão sem agente. Abra o claude nesta pasta com o agente padrão (ceo)."
 [ -r "$company" ] || stop ".claude/company.json não existe: não sei o que cada agente pode fazer."
 
+# Claude Code's own helpers that only read and search: web-fetch reads a page when the session has no WebFetch of its own.
+# Any agent may call one; it gets these tools only and never sees a reserved area. general-purpose and the like stay out.
+HELPERS="web-fetch claude-code-guide Explore Plan"
+HELPER_TOOLS="Read Grep Glob WebFetch WebSearch ToolSearch"
+is_helper() { case " $HELPERS " in *" $1 "*) return 0 ;; esac; return 1; }
+
+if is_helper "$agent"; then
+  [ -n "$agent_id" ] || stop "o ajudante '$agent' só roda convocado por um agente."
+  case " $HELPER_TOOLS " in *" $tool "*) ;; *) stop "o ajudante '$agent' só lê e pesquisa ($HELPER_TOOLS)." ;; esac
+  mapfile -t profile < <(printf '%s\n' helper "" "" "" "" "$(jq -r '(.private // []) | join(" ")' "$company" 2>/dev/null)" "")
+else
 mapfile -t profile < <(jq -r --arg a "$me" '
   . as $c
   | [.agents[] | select(.name == $a)]
@@ -41,6 +52,7 @@ mapfile -t profile < <(jq -r --arg a "$me" '
     ([$c.private[]? | . as $p | select($g.role != "ceo" and ((($areas + ($g.reads // [])) | index($p)) | not))] | join(" ")),
     ($g.product // "")
 ' "$company" 2>/dev/null)
+fi
 [ "${#profile[@]}" = 7 ] || stop "'$agent' não está cadastrado em .claude/company.json."
 role="${profile[0]}"; caps="${profile[1]}"; repos="${profile[2]}"; areas="${profile[3]}"
 mcp="${profile[4]}"; hidden="${profile[5]}"; product="${profile[6]}"
@@ -83,9 +95,14 @@ readonly_agent=false
 # ------------------------------------------------------------ who joins in
 case "$tool" in
   Agent|Task)
-    [ "$role" = ceo ] || deny "só o ceo convoca agentes. Peça a ele, ou fale com um colega pelo SendMessage."
     mapfile -t spawn < <(jq -r '(.tool_input.subagent_type // ""), (.tool_input.name // ""), (.tool_input.isolation // "")' <<<"$input")
     type="${spawn[0]:-}"; name="${spawn[1]:-}"
+    if is_helper "$type"; then
+      [ -z "$name" ] || [ "$name" = "$type" ] || deny "o ajudante $type entra sem name (ou com name '$type')."
+      [ -z "${spawn[2]:-}" ] || deny "worktrees só pela skill workspace, sem isolation."
+      exit 0
+    fi
+    [ "$role" = ceo ] || deny "só o ceo convoca agentes. Peça a ele, ou fale com um colega pelo SendMessage."
     known="$(jq -r --arg a "$type" '[.agents[] | select(.name == $a and .role != "ceo")] | length' "$company" 2>/dev/null)"
     [ "$known" = 1 ] || deny "subagent_type '${type:-vazio}' não é um agente da empresa (.claude/company.json)."
     [ -z "$name" ] || [ "$name" = "$type" ] || [[ "$name" =~ ^"$type"--[0-9]+$ ]] \

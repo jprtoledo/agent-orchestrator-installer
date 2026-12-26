@@ -106,6 +106,7 @@ invalid() { # invalid <expected message> <jq filter>
 invalid "nome repetido: contador" '.agents += [.agents[1]]'
 invalid "exatamente um agente" '.agents |= map(select(.role != "ceo"))'
 invalid "nome de agente inválido" '.agents[5].name = "front--2"'
+invalid "nome reservado a um ajudante" '.agents[5].name = "web-fetch"'
 invalid "não existe em setup/roles" '.agents[5].role = "mago"'
 invalid "responde a ninguem" '.agents[5].reportsTo = "ninguem"'
 invalid "dá voltas" '.agents[4].reportsTo = "front-loja"'
@@ -164,6 +165,24 @@ sp deny ceo '{"subagent_type":"general-purpose"}'
 sp deny ceo '{"subagent_type":"ceo","name":"ceo"}'
 sp deny ceo '{"subagent_type":"front-loja","isolation":"worktree"}'
 sp deny front-loja '{"subagent_type":"back-loja"}' id
+
+# Claude Code's read-only helpers
+sp allow ceo '{"subagent_type":"web-fetch"}'
+sp allow ceo '{"subagent_type":"Explore","name":"Explore"}'
+sp allow front-loja '{"subagent_type":"web-fetch"}' id
+sp allow contador '{"subagent_type":"claude-code-guide"}' id
+sp deny ceo '{"subagent_type":"web-fetch","name":"front-loja"}'
+sp deny ceo '{"subagent_type":"Plan","isolation":"worktree"}'
+sp deny ceo '{"subagent_type":"statusline-setup"}'
+try allow web-fetch WebFetch '{"url":"https://example.com"}' id
+try allow Explore Grep '{"pattern":"x","path":"repos"}' id
+try allow Plan Read "$(jq -n --arg p "$root/tasks/fix-a/task.md" '{file_path:$p}')" id
+try deny Explore Read "$(jq -n --arg p "$root/company/legal/contrato.md" '{file_path:$p}')" id
+try deny Explore Bash '{"command":"git status"}' id
+try deny web-fetch Write "$(jq -n --arg p "$root/tasks/x.md" '{file_path:$p}')" id
+try deny claude-code-guide Agent '{"subagent_type":"web-fetch"}' id
+try deny web-fetch mcp__linear__create_issue '{}' id
+try deny web-fetch WebFetch '{"url":"https://example.com"}' ""
 
 # MCP
 try allow ceo mcp__linear__create_issue '{}'

@@ -54,6 +54,9 @@ Crie `setup/roles/<papel>.md` com o frontmatter de um agente do Claude Code mais
 
 - Ele confia no nome informado pelo Claude Code. Um participante de reunião chega com o **nome** que recebeu, não com o
   papel; por isso o guard só deixa o `ceo` convocar, e com nome igual ao do agente (ou `<agente>--2`).
+- Os ajudantes do Claude Code que só leem e pesquisam (`web-fetch`, `claude-code-guide`, `Explore`, `Plan`) podem ser
+  chamados por qualquer agente, sem `name` ou com o próprio nome. Eles só usam `Read`, `Grep`, `Glob`, `WebFetch`,
+  `WebSearch` e `ToolSearch`, e não veem área reservada. `general-purpose` e outros que escrevem continuam barrados.
 - No terminal, ele reconhece padrões. Um script pode ler ou escrever fora da área sem que ele perceba. Dado realmente
   sensível pede credencial mínima, proteção no serviço ou uma instalação separada.
 - Sem `jq`, sem `company.json` ou com erro, ele barra tudo. Exige Claude Code 2.1.295 ou mais novo.

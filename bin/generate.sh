@@ -45,6 +45,7 @@ problems="$(jq -r '
     # names
     (.agents[].name | select((. // "" | test("^[a-z0-9]+(-[a-z0-9]+)*$")) | not) | "nome de agente inválido: \(.)"),
     ($names | group_by(.)[] | select(length > 1) | "nome repetido: \(.[0])"),
+    (.agents[].name | select(. == "web-fetch" or . == "claude-code-guide") | "nome reservado a um ajudante do Claude Code: \(.)"),
     (if ([.agents[] | select(.role == "ceo")] | length) == 1 and any(.agents[]; .role == "ceo" and .name == "ceo") then empty
      else "deve existir exatamente um agente com o papel ceo, chamado ceo" end),
     # each agent
