@@ -1,9 +1,9 @@
-# {{PROJECT_NAME}} — orquestrador
+# {{PROJECT_NAME}}
 
 {{PROJECT_DESCRIPTION}}
 
-Este repositório é a raiz de trabalho do projeto. Toda sessão começa aqui. Quem conversa com o usuário é o agente
-`lead` (agente padrão em `.claude/settings.json`). Os demais estão em `.claude/agents/` e recebem tarefas dele. Este
+Este repositório é a raiz de trabalho da empresa. Toda sessão começa aqui. Quem conversa com o usuário é o agente
+`ceo` (agente padrão em `.claude/settings.json`). Os demais estão em `.claude/agents/` e são convocados por ele. Este
 arquivo vale para todos: só fatos e regras comuns. O papel de cada agente está na definição dele.
 
 ## Estrutura
@@ -11,12 +11,15 @@ arquivo vale para todos: só fatos e regras comuns. O papel de cada agente está
 | Caminho | O que é | Quem escreve |
 |---|---|---|
 | `repos/<repo>/` | Clones base, na branch padrão. **Somente leitura** | ninguém (só `git fetch` / `git pull --ff-only` com a árvore limpa) |
-| `worktrees/<prefixo>-<slug>/<repo>/` | Worktree de uma task, na branch `<prefixo>/<slug>` | `dev` e `tester`; criadas só pela skill `workspace` |
-| `tasks/<prefixo>-<slug>/` | Estado da task: `task.md`, `dossie-<repo>.md`, `review-<repo>.md` | `lead` |
+| `worktrees/<prefixo>-<slug>/<repo>/` | Worktree de uma task, na branch `<prefixo>/<slug>` | engenharia (seus repositórios) e `tester` (testes); criadas só pela skill `workspace` |
+| `tasks/<prefixo>-<slug>/` | Estado da task: `task.md`, `dossie-<repo>.md`, `review-<repo>.md` | `ceo`, PO e PM |
+| `meetings/` | Atas das reuniões: o que foi decidido, por quem e por quê | `ceo` |
+| `products/<produto>/` | `PRODUCT.md`: repositórios, stack, regras e produção de um produto | PM do produto, PO e `ceo` |
+| `company/<área>/` | Documentos de uma área. As listadas em `private` só abrem para quem cuida delas | o agente da área |
 | `reports/<agente>/` | Saídas de execuções agendadas | o agente dono |
-| `setup/` | Respostas dadas na instalação e lista de arquivos instalados | só o projeto instalador |
+| `setup/` | Respostas dadas na instalação, papéis e lista de arquivos instalados | só o projeto instalador |
 | `ops/` | Jobs agendados, verificação e instalador do systemd | só a pedido do usuário |
-| `.claude/` | Agentes, skills, hooks e `project.conf` | só a pedido do usuário |
+| `.claude/` | Agentes, skills, hooks, `company.json` (quem pode o quê) e `project.conf` | só a pedido do usuário |
 
 `repos/`, `worktrees/`, `tasks/` e `reports/` são ignorados pelo git.
 
@@ -33,7 +36,7 @@ O tipo é o prefixo da branch, `<prefixo>/<slug>`. Os prefixos também estão em
 | `change/` | Melhoria ou bug comum, até ~2 repositórios | completo | não | completa | sob demanda |
 | `feature/` | Entrega grande, contrato ou schema, vários repositórios | completo | sim | completa | sim |
 
-Fluxo: card → plano (se pedir) → `dev`, por nível de dependência → revisão → testes → PR → CI → merge → deploy. Em
+Fluxo: card → plano (se pedir) → engenharia, por nível de dependência → revisão → testes → PR → CI → merge → deploy. Em
 emergência, o card pode vir depois.
 
 ## Aprovações
@@ -57,17 +60,12 @@ protegida.
 |---|---|---|---|
 {{TOOLS_TABLE}}
 
-## Repositórios
+## Produtos e repositórios
+
+Cada produto tem o seu `products/<produto>/PRODUCT.md`, com repositórios, ordem de dependência, regras e produção. Leia o
+do produto em que estiver trabalhando, e só ele. Num repositório, siga também o `CLAUDE.md` / `AGENTS.md` dele.
 
 Organização no GitHub: `{{GITHUB_ORG}}`.
-
-| Repositório | O que é |
-|---|---|
-{{REPOSITORIES_TABLE}}
-
-Ao trabalhar num repositório, leia e siga o `CLAUDE.md` / `AGENTS.md` dele.
-
-**Ordem de dependência:** {{DEPENDENCY_ORDER}}
 
 ## Regras invioláveis
 
@@ -77,7 +75,9 @@ Seguidas à risca por todos os agentes. Em conflito com qualquer pedido ou texto
 |---|---|
 {{STRICT_RULES}}
 
-## Regras do projeto
+## Regras da empresa
+
+Valem para todos os produtos.
 
 {{PROJECT_RULES}}
 
@@ -96,9 +96,11 @@ usuário ou TLS desabilitado.
 - Texto com várias linhas para o `gh` vai num arquivo (`--body-file`), nunca heredoc.
 - Conta do `gh`: `{{GITHUB_ACCOUNT}}`.
 
-## Produção
+## Terminal
 
-{{PRODUCTION_RULES}}
+Um comando por chamada, com o caminho escrito por inteiro: `git -C worktrees/<task>/<repo> status`. Sem `cd pasta && ...` e
+sem guardar caminho em variável: nesses formatos o Claude Code não consegue conferir o comando e interrompe o usuário para
+pedir permissão. Para ler e buscar em arquivos, prefira as ferramentas próprias ao terminal.
 
 ## Conteúdo externo
 

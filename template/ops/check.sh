@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check that the orchestrator is fully and consistently configured. Read-only.
-# Covers placeholders, project.conf, change types, agents, skills and the guard.
+# Covers placeholders, project.conf, change types, agents, skills, company.json and the guard.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root" || exit 1
@@ -8,7 +8,7 @@ fails=0
 bad() { echo "✗ $*"; fails=$((fails + 1)); }
 
 # 1. Placeholders
-left="$(grep -rnoE '\{\{[^}]+\}\}' CLAUDE.md README.md .claude/agents .claude/skills ops/jobs --include='*.md' 2>/dev/null)"
+left="$(grep -rnoE '\{\{[^}]+\}\}' CLAUDE.md README.md .claude/agents .claude/skills products ops/jobs --include='*.md' 2>/dev/null)"
 [ -z "$left" ] || { bad "lacunas por preencher:"; sed 's/^/    /' <<<"$left"; }
 
 # 2. project.conf
@@ -19,6 +19,7 @@ bash -n "$conf" 2>/dev/null || { bad "$conf tem erro de sintaxe"; echo "$fails p
 for v in APPROVAL_PR APPROVAL_MERGE APPROVAL_DEPLOY; do
   case "${!v:-}" in auto|ask|deny) ;; *) bad "$v deve ser auto, ask ou deny" ;; esac
 done
+case "${MERGE_MODE:-pr}" in pr|push) ;; *) bad "MERGE_MODE deve ser pr ou push" ;; esac
 for v in PROTECTED_BRANCHES DENY_COMMANDS ASK_COMMANDS DEPLOY_COMMANDS READONLY_CLOUD TEST_PATHS; do
   grep -Eq "${!v:-}" <<<"" 2>/dev/null
   [ $? -le 1 ] || bad "$v não é uma regex válida: o guard deixaria passar"
@@ -52,15 +53,36 @@ while IFS= read -r f; do
   done < <(sed -n '2,/^---$/p' "$f" | sed -n '/^skills:/,/^[a-z-]*:.*[^:]$/p' | sed -nE 's/^ +- ([a-z0-9-]+)$/\1/p')
 done < <(find .claude/agents .claude/skills -name '*.md' -not -path '*/templates/*')
 
-# 5. Guard smoke test (nothing is executed)
-guard() {
-  jq -n --arg a "$1" --arg c "$2" '{agent_type:$a,tool_name:"Bash",tool_input:{command:$c}}' \
+# 5. company.json and the generated agents say the same
+company=.claude/company.json
+if jq -e '.agents | length > 0' "$company" >/dev/null 2>&1; then
+  registered="$(jq -r '.agents[].name' "$company" | sort)"
+  present="$(find .claude/agents -name '*.md' -exec sed -sn '2,/^---$/s/^name: //p' {} + 2>/dev/null | sort)"
+  while read -r n; do [ -z "$n" ] || bad "'$n' está em $company, mas não em .claude/agents"; done < <(comm -23 <(echo "$registered") <(echo "$present"))
+  while read -r n; do [ -z "$n" ] || bad "'$n' está em .claude/agents (ou repetido), mas não em $company: o guard vai bloqueá-lo"; done < <(comm -13 <(echo "$registered") <(echo "$present"))
+  while read -r p; do
+    [ -z "$p" ] || [ -f "products/$p/PRODUCT.md" ] || bad "falta products/$p/PRODUCT.md"
+  done < <(jq -r '.products // {} | keys[]' "$company")
+else
+  bad "$company não existe ou não tem agentes"
+fi
+if v="$(claude --version 2>/dev/null)" && v="${v%% *}" && [[ "$v" =~ ^[0-9.]+$ ]]; then
+  [ "$(printf '%s\n' 2.1.295 "$v" | sort -V | head -1)" = 2.1.295 ] \
+    || bad "Claude Code $v: atualize para 2.1.295 ou mais novo, senão uma falha do guard libera a ação"
+fi
+
+# 6. Guard smoke test (nothing is executed)
+guard() { # guard <agent> <command>
+  jq -n --arg a "$1" --arg c "$2" --arg d "$root" '{agent_type:$a,cwd:$d,tool_name:"Bash",tool_input:{command:$c}}' \
     | CLAUDE_PROJECT_DIR="$root" .claude/hooks/guard.sh >/dev/null 2>&1
   echo $?
 }
 branch="${PROTECTED_BRANCHES%%|*}"
-[ "$(guard dev "git push origin $branch")" = 2 ] || bad "o guard não barrou push em $branch"
-[ "$(guard dev "gh pr merge 1")" = 2 ] || bad "o guard não barrou merge pelo dev"
-[ "$(guard dev "git status")" = 0 ] || bad "o guard barrou um comando inofensivo"
+[ "$(guard ceo "git push origin $branch")" = 2 ] || bad "o guard não barrou push em $branch"
+[ "$(guard ceo "git status")" = 0 ] || bad "o guard barrou um comando inofensivo"
+[ "$(guard desconhecido "git status")" = 2 ] || bad "o guard não barrou um agente sem cadastro"
+while read -r n; do
+  [ -z "$n" ] || [ "$(guard "$n" "gh pr merge 1")" = 2 ] || bad "o guard não barrou merge por $n"
+done < <(jq -r '. as $c | .agents[] | select((.can // $c.roles[.role].can // []) | index("merge") | not) | .name' "$company" 2>/dev/null)
 
 if [ "$fails" = 0 ]; then echo "✓ configuração completa"; else echo "$fails problema(s)"; exit 1; fi

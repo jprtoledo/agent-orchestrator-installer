@@ -7,6 +7,9 @@ description: Conduz uma conversa de produto sobre uma ideia, oportunidade ou dú
 
 O objetivo é ajudar o usuário a pensar, não produzir um card. Não crie worktree, não escreva dossiê.
 
+Se o produto tem PM, convoque-o para a parte de produto. Se a ideia chegar a uma escolha que afeta mais de uma área, passe
+para a skill `meeting`.
+
 ## Como conduzir
 
 1. **Entenda o problema antes da solução.** Para quem é, que dor resolve, como isso aparece hoje (suporte, métricas,
@@ -15,7 +18,7 @@ O objetivo é ajudar o usuário a pensar, não produzir um card. Não crie workt
    backlog) e na documentação do projeto. Diga o que encontrou.
 3. **Abra o leque.** 2–3 caminhos, do mais simples ao mais completo, com custo aproximado (repositórios envolvidos,
    risco, dependências) e o que cada um valida.
-4. **Aponte riscos e restrições:** dado pessoal novo, segurança, regras do projeto em `CLAUDE.md`, impacto em
+4. **Aponte riscos e restrições:** dado pessoal novo, segurança, regras em `CLAUDE.md` e no `PRODUCT.md` do produto, impacto em
    quem já usa o produto.
 5. **Proponha como validar barato** antes de construir: um experimento, uma métrica a olhar, um protótipo.
 6. Faça poucas perguntas por vez. Não force decisão.

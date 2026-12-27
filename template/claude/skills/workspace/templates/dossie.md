@@ -17,7 +17,7 @@
 
 ## Contexto de arquitetura
 
-<só os trechos de arquitetura, decisões e runbook que importam para esta mudança. O dev não acessa o gerenciador de cards.>
+<só os trechos de arquitetura, decisões e runbook que importam para esta mudança. Quem implementa não acessa o gerenciador de cards.>
 
 ## Critérios de aceite
 
